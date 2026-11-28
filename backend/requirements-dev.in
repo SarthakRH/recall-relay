@@ -1,0 +1,9 @@
+# Development and test tools; constrained to the runtime lock.
+-c requirements.txt
+-r requirements.in
+pytest
+pytest-django
+ruff
+pip-audit
+locust
+pyyaml  # parses docs/openapi.yaml in contract tests

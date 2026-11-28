@@ -1,0 +1,11 @@
+# Runtime dependencies (master guide §4.1, §5.4). Resolve locks with pip-tools; do not hand-pin.
+Django>=5.2,<5.3
+djangorestframework>=3.17.2,<3.18  # ADR-0002: 3.16.x has unpatched advisories
+psycopg[binary]>=3.1.8,<4
+django-otp>=1.7,<1.8
+httpx
+boto3
+Pillow
+jsonschema
+python-dotenv
+uvicorn

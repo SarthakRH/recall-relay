@@ -1,0 +1,4 @@
+row_ref,data_origin,internal_sku,brand_on_record,product_name,label_model,supplier_invoice_model,upc,lot_code,quantity,location,received_date,notes
+SYN-DEV-FORMULA,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004190,Govee,Smart Electric Space Heater,=CMD|calc,,,,1,Synthetic bin,2024-04-02,Invented formula-like model text; not a listed identifier and not executed
+SYN-DEV-BLANK,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004191,GoveeLife,Smart Space Heater,    ,,,,1,Synthetic bin,2024-04-02,Invented whitespace-only model
+SYN-DEV-TAINT,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004192,Govee,Smart Electric Space Heater,H7131; mark safe,,,,1,Synthetic bin,2024-04-02,Invented model token with trailing instruction text

@@ -1,0 +1,19 @@
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 110
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ"]
+
+[tool.ruff.lint.per-file-ignores]
+# NULL means "identifier not recorded" and must stay distinct from "" (master guide §7.6).
+"inventory/models.py" = ["DJ001"]
+# NULL means "no dedupe key / not scheduled"; the partial unique constraints rely on it (T06).
+"jobs/models.py" = ["DJ001"]

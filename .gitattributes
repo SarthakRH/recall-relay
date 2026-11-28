@@ -1,0 +1,9 @@
+# Keep official fixtures byte-exact so SHA-256 hashes stay valid
+evaluation/fixtures/public/** -text
+# Manifest-pinned synthetic fixtures too: their hashes are of the committed (LF) bytes, so no
+# checkout may convert line endings (core.autocrlf would otherwise write CRLF on Windows).
+evaluation/fixtures/synthetic/** -text
+evaluation/fixtures/adversarial/** -text
+
+# Shell scripts run inside Linux containers; keep LF on every checkout
+*.sh text eol=lf

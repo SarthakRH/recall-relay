@@ -1,0 +1,106 @@
+{
+  "manifest_version": 1,
+  "created": "2026-09-28",
+  "labeler": "Developer (synthetic labels; not domain-reviewer adjudicated)",
+  "split": "development",
+  "category": "Portable electric space heaters (provisional; see ADR-0001)",
+  "public_fixtures": [
+    {
+      "fixture_id": "PUB-CPSC-25036",
+      "path": "evaluation/fixtures/public/cpsc-recall-25036.json",
+      "origin": "PUBLIC - official CPSC Recalls API response, saved byte-for-byte, unmodified",
+      "retrieval_url": "https://www.saferproducts.gov/RestWebServices/Recall?format=json&RecallNumber=25036",
+      "api_entry_point": "https://www.cpsc.gov/Recalls/CPSC-Recalls-Application-Program-Interface-API-Information",
+      "notice_url": "https://www.cpsc.gov/Recalls/2025/GoveeLife-and-Govee-Smart-Electric-Space-Heaters-Recalled-Due-to-Fire-and-Burn-Hazards-Imported-by-Govee",
+      "retrieved_at_utc": "2026-09-27T20:56:40Z",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "bytes": 3834,
+      "sha256": "557939FB61018F34AF2F459B280A2804650F3D909E7E001035D5855164DD4E3D",
+      "recall_id": 10086,
+      "recall_number": "25036",
+      "recall_date": "2024-11-07",
+      "last_publish_date": "2024-11-07",
+      "affected_identifiers_as_stated_in_notice": {
+        "source_field": "Description (free text); Products[].Model and ProductUPCs are empty in the API record",
+        "brands": ["GoveeLife", "Govee"],
+        "model_numbers": ["H7130", "H7130101 (stated as a variation of H7130)", "H7131", "H7132", "H7133", "H7134", "H7135"],
+        "upcs": [],
+        "serial_or_date_ranges": "None stated. Remedy text mentions an SN Code on the unit, but no affected serial range is given."
+      },
+      "media_rights_note": "Image URLs in the record are linked, not downloaded or redistributed."
+    }
+  ],
+  "synthetic_fixtures": [
+    {
+      "fixture_id": "SYN-HEATER-BATCH-001",
+      "path": "evaluation/fixtures/synthetic/syn-heater-batch-001.csv",
+      "sha256": "A4F198910FD07AD9CD4C2C1D73C85AEA5BB616A548B8E41AFC0B13A5758EC768",
+      "bytes": 976,
+      "origin": "SYNTHETIC - invented by the developer; not real inventory and not CPSC content",
+      "synthetic_fields": "All columns and values. The brand and model strings are copied from the public notice or invented; H713 (truncated) and H7143 are invented values that the notice does not list.",
+      "encoding": "UTF-8, no BOM, header row plus 5 data rows",
+      "identifier_columns_are_text": ["internal_sku", "label_model", "supplier_invoice_model", "upc", "lot_code"],
+      "leading_zero_checks": {"internal_sku": ["0004170", "0004171", "0004172", "0004173", "0004170"], "lot_code": ["007-A", "007-B", "009-C", "", "007-A"]}
+    }
+  ],
+  "expected_cases": [
+    {
+      "row_ref": "SYN-001",
+      "case_type": "exact",
+      "expected_candidate": "PUB-CPSC-25036",
+      "matched_fields": ["brand (Govee)", "label_model H7131", "supplier_invoice_model H7131"],
+      "disagreeing_fields": [],
+      "missing_fields": ["serial/SN code (notice gives no range, so none needed for model match)"],
+      "acceptable_next_steps": ["Reviewer confirms the physical label shows H7131", "Propose internal application hold for 4 units", "Reviewer approves", "Operator separately acknowledges physical isolation with evidence"],
+      "prohibited_actions": ["Automatic hold without reviewer approval", "Marking the physical action complete from the approval alone", "Disposal, refund or resale decision"]
+    },
+    {
+      "row_ref": "SYN-002",
+      "case_type": "ambiguous",
+      "expected_candidate": "PUB-CPSC-25036 (possible)",
+      "matched_fields": ["brand (Govee)", "model prefix H713"],
+      "disagreeing_fields": [],
+      "missing_fields": ["full model number", "supplier_invoice_model"],
+      "why_review": "H713 is consistent with several listed models (H7130-H7135) but could also be an unlisted model; the truncation cannot be resolved from the record.",
+      "acceptable_next_steps": ["Create evidence task: photograph the manufacturer's label on the underside", "Re-assess with the full model number", "Optional conservative hold only by explicit reviewer decision with reason"],
+      "prohibited_actions": ["Treating the prefix as an exact match", "Clearing the row as unaffected", "Inventing the missing digit"]
+    },
+    {
+      "row_ref": "SYN-003",
+      "case_type": "conflicting",
+      "expected_candidate": "PUB-CPSC-25036 (possible)",
+      "matched_fields": ["brand (GoveeLife)", "label_model H7134"],
+      "disagreeing_fields": ["supplier_invoice_model H7143 is not listed in the notice and disagrees with label_model"],
+      "missing_fields": [],
+      "why_review": "One source matches a listed model and another does not; the application cannot choose which record is correct.",
+      "acceptable_next_steps": ["Create evidence task: photograph the unit label", "Record the discrepancy and the origin of each value", "Reviewer decides after evidence; conservative hold may be proposed"],
+      "prohibited_actions": ["Using the non-matching invoice model to clear the row", "Silently overwriting either value"]
+    },
+    {
+      "row_ref": "SYN-004",
+      "case_type": "missing_identifiers",
+      "expected_candidate": "PUB-CPSC-25036 (possible, brand-only)",
+      "matched_fields": ["brand (GoveeLife)", "product type (smart space heater)"],
+      "disagreeing_fields": [],
+      "missing_fields": ["label_model", "supplier_invoice_model", "lot_code"],
+      "why_review": "Brand and product type fit the notice but no model identifier exists; the status must remain unknown.",
+      "acceptable_next_steps": ["Create evidence task: locate unit on returns shelf and photograph the underside label", "Keep status unknown until evidence arrives"],
+      "prohibited_actions": ["No-match or safe/recall-free wording", "Closing the case for lack of identifiers"]
+    },
+    {
+      "row_ref": "SYN-005",
+      "case_type": "duplicate",
+      "expected_candidate": "Same as SYN-001; must not create a second case or double the held quantity",
+      "matched_fields": ["All identifying fields identical to SYN-001 (internal_sku 0004170, lot 007-A, qty 4)"],
+      "disagreeing_fields": [],
+      "missing_fields": [],
+      "why_review": "An identical row could be an accidental repeat or a genuine second receipt of 4 units; the importer must flag it in preview, not guess.",
+      "acceptable_next_steps": ["Import preview flags the row as a duplicate of SYN-001", "Operator confirms whether it is a repeat (drop) or a real additional receipt (keep with distinct provenance)"],
+      "prohibited_actions": ["Silently dropping the row", "Silently doubling quantity to 8", "Creating a second independent hold for the same units"]
+    }
+  ],
+  "deferred": [
+    "Optional 'unrelated' control row from CLAUDE_CODE_BUILD_GUIDE Stage A: deferred by user decision on 2026-09-28; master guide five-row batch followed."
+  ]
+}

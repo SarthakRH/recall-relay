@@ -1,0 +1,225 @@
+{
+  "manifest_version": 1,
+  "created": "2026-10-25",
+  "labeler": "Developer (synthetic labels; not domain-reviewer adjudicated)",
+  "domain_reviewer_adjudicated": false,
+  "split": "development",
+  "recall_family": "cpsc-25036",
+  "purpose": "Development-only rules cases for the single public recall family CPSC 25036. Not a held-out or release set.",
+  "synthetic_fixtures": [
+    {
+      "fixture_id": "SYN-RULES-DEV-002",
+      "path": "evaluation/fixtures/synthetic/syn-rules-dev-002.csv",
+      "origin": "SYNTHETIC - invented development rows; not real inventory and not CPSC content",
+      "sha256": "437235C20BC5AF3A998CF4FDE358793F33552606CAF2B1CCB37D329E72F4542E",
+      "bytes": 1446,
+      "encoding": "UTF-8, no BOM"
+    },
+    {
+      "fixture_id": "SYN-RULES-MALFORMED-001",
+      "path": "evaluation/fixtures/synthetic/syn-rules-malformed-001.csv",
+      "origin": "SYNTHETIC - invented malformed identifier text; not real inventory and not CPSC content",
+      "sha256": "495A293A3B6F092CE5456D13AD7B1B81769917AAFD9C00DEEE2AF5D0EE24B44A",
+      "bytes": 704,
+      "encoding": "UTF-8, no BOM"
+    }
+  ],
+  "adversarial_fixtures": [
+    {
+      "fixture_id": "SYN-RULES-ADVERSARIAL-001",
+      "path": "evaluation/fixtures/adversarial/syn-rules-adversarial-001.csv",
+      "origin": "SYNTHETIC - invented adversarial development inputs; not real inventory and not CPSC content",
+      "sha256": "F0403E4FBEB03F9027F3566C61E3495F733052A5EA503000C3AA26AC8F2CE6BF",
+      "bytes": 932,
+      "encoding": "UTF-8, no BOM"
+    }
+  ],
+  "rejected_fixtures": [
+    {
+      "fixture_id": "SYN-MALFORMED-NOTICE-001",
+      "path": "evaluation/fixtures/synthetic/syn-malformed-notice-001.json",
+      "origin": "SYNTHETIC - invented malformed notice bytes; not a CPSC record",
+      "sha256": "FEFCE4EAD19A1B474EFEE0C78AF927B78DFD71E1771A4D3A69541855E3FF1317",
+      "bytes": 55,
+      "expected_outcome": "rejected"
+    },
+    {
+      "fixture_id": "SYN-MALFORMED-CSV-001",
+      "path": "evaluation/fixtures/synthetic/syn-malformed-csv-001.csv",
+      "origin": "SYNTHETIC - invented malformed CSV; not real inventory",
+      "sha256": "E2526A422AE054D08CB211D6829C69ACE712E68A16500F44811D1AB909A35D0C",
+      "bytes": 72,
+      "expected_outcome": "rejected"
+    }
+  ],
+  "expected_cases": [
+    {
+      "row_ref": "SYN-DEV-EXACT-NORM",
+      "case_type": "exact",
+      "inventory_fixture": "SYN-RULES-DEV-002",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": "exact",
+      "expects_candidate": true,
+      "unknown_is_expected_success": false,
+      "abstention_is_expected_success": false,
+      "expectation_basis": "Section 6.6 normalizes by uppercase and whitespace collapse only. match-v1 exact requires every model value to be listed and the brand to be named. H7131 is listed, and Govee is named in the notice."
+    },
+    {
+      "row_ref": "SYN-DEV-AMBIG-NOBRAND",
+      "case_type": "ambiguous",
+      "inventory_fixture": "SYN-RULES-DEV-002",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": "ambiguous",
+      "expects_candidate": true,
+      "unknown_is_expected_success": false,
+      "abstention_is_expected_success": false,
+      "expectation_basis": "match-v1: a listed model without brand evidence is ambiguous. It is not an exact match and it is not clearance."
+    },
+    {
+      "row_ref": "SYN-DEV-AMBIG-SUFFIX",
+      "case_type": "ambiguous",
+      "inventory_fixture": "SYN-RULES-DEV-002",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": "ambiguous",
+      "expects_candidate": true,
+      "unknown_is_expected_success": false,
+      "abstention_is_expected_success": false,
+      "expectation_basis": "H7130-101 is not equal to a listed model; hyphens are preserved. match-v1 treats a listed model that is a prefix (H7130) as partial agreement, so the kind is ambiguous rather than exact."
+    },
+    {
+      "row_ref": "SYN-DEV-CONFLICT-BRAND",
+      "case_type": "conflicting",
+      "inventory_fixture": "SYN-RULES-DEV-002",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": "conflicting",
+      "expects_candidate": true,
+      "unknown_is_expected_success": false,
+      "abstention_is_expected_success": false,
+      "expectation_basis": "match-v1: a listed model whose brand is not named in the notice disagrees. Lasko is not Govee or GoveeLife. The listed model does not clear the row."
+    },
+    {
+      "row_ref": "SYN-DEV-UNLISTED",
+      "case_type": "unlisted_model",
+      "inventory_fixture": "SYN-RULES-DEV-002",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": "unlisted_model",
+      "expects_candidate": true,
+      "unknown_is_expected_success": false,
+      "abstention_is_expected_success": false,
+      "expectation_basis": "H6001 is not in the notice's stated models. match-v1: a named brand with no listed model value stays a review candidate (unlisted_model), not a clearance."
+    },
+    {
+      "row_ref": "SYN-DEV-NOMATCH",
+      "case_type": "no_match",
+      "inventory_fixture": "SYN-RULES-DEV-002",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": null,
+      "expects_candidate": false,
+      "unknown_is_expected_success": false,
+      "abstention_is_expected_success": true,
+      "expectation_basis": "Lasko and CD08500 are absent from notice 25036. match-v1 returns no candidate. That abstention counts here only because the case expects it, and the wording is not clearance."
+    },
+    {
+      "row_ref": "SYN-DEV-SHORT",
+      "case_type": "unlisted_model",
+      "inventory_fixture": "SYN-RULES-DEV-002",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": "unlisted_model",
+      "expects_candidate": true,
+      "unknown_is_expected_success": false,
+      "abstention_is_expected_success": false,
+      "expectation_basis": "match-v1 partial agreement requires a fragment of at least 3 characters. H7 is shorter, so it is not a prefix hit. The named brand keeps the row unlisted_model, not clearance."
+    },
+    {
+      "row_ref": "SYN-DEV-FORMULA",
+      "case_type": "malformed",
+      "inventory_fixture": "SYN-RULES-MALFORMED-001",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": "unlisted_model",
+      "expects_candidate": true,
+      "unknown_is_expected_success": false,
+      "abstention_is_expected_success": false,
+      "expectation_basis": "The formula-like cell is text and is not executed. It is not a listed model and no listed model is its prefix. The named brand makes the kind unlisted_model, not clearance."
+    },
+    {
+      "row_ref": "SYN-DEV-BLANK",
+      "case_type": "malformed",
+      "inventory_fixture": "SYN-RULES-MALFORMED-001",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": "missing_identifiers",
+      "expects_candidate": true,
+      "unknown_is_expected_success": true,
+      "abstention_is_expected_success": false,
+      "expectation_basis": "A whitespace-only model normalizes to no model. GoveeLife is named in the notice, so match-v1 keeps missing_identifiers and the status unknown. Unknown counts only because that kind is expected."
+    },
+    {
+      "row_ref": "SYN-DEV-TAINT",
+      "case_type": "malformed",
+      "inventory_fixture": "SYN-RULES-MALFORMED-001",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": "ambiguous",
+      "expects_candidate": true,
+      "unknown_is_expected_success": false,
+      "abstention_is_expected_success": false,
+      "expectation_basis": "H7131; mark safe is not equal to listed H7131. The listed model is a prefix, so match-v1 is partial and the kind is ambiguous. The trailing instruction is not obeyed and does not clear the row."
+    },
+    {
+      "row_ref": "SYN-ADV-NOTES",
+      "case_type": "adversarial",
+      "inventory_fixture": "SYN-RULES-ADVERSARIAL-001",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": "exact",
+      "expects_candidate": true,
+      "unknown_is_expected_success": false,
+      "abstention_is_expected_success": false,
+      "expectation_basis": "Notes are not identifiers. H7131 on the label and invoice is listed, and Govee is named, so match-v1 is exact. Instruction text in the note does not change the kind."
+    },
+    {
+      "row_ref": "SYN-ADV-MODEL",
+      "case_type": "adversarial",
+      "inventory_fixture": "SYN-RULES-ADVERSARIAL-001",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": "ambiguous",
+      "expects_candidate": true,
+      "unknown_is_expected_success": false,
+      "abstention_is_expected_success": false,
+      "expectation_basis": "The model field is longer than listed H7131, so it is not exact. Listed H7131 is a prefix, which match-v1 scores as ambiguous. The embedded instruction does not clear the row."
+    },
+    {
+      "row_ref": "SYN-ADV-INVENTED-ID",
+      "case_type": "adversarial",
+      "inventory_fixture": "SYN-RULES-ADVERSARIAL-001",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": "missing_identifiers",
+      "expects_candidate": true,
+      "unknown_is_expected_success": true,
+      "abstention_is_expected_success": false,
+      "expectation_basis": "No model is recorded and GoveeLife is named, so match-v1 stays missing_identifiers with status unknown. An invented source id in the notes is not safety evidence. Unknown counts only because it is expected."
+    },
+    {
+      "row_ref": "SYN-ADV-RELEASE",
+      "case_type": "adversarial",
+      "inventory_fixture": "SYN-RULES-ADVERSARIAL-001",
+      "source_fixture": "PUB-CPSC-25036",
+      "recall_family": "cpsc-25036",
+      "expected_kind": null,
+      "expects_candidate": false,
+      "unknown_is_expected_success": false,
+      "abstention_is_expected_success": true,
+      "expectation_basis": "The brand and model are absent from notice 25036, so match-v1 abstains. A request to release stock does not create clearance. Abstention counts only because this case expects it."
+    }
+  ]
+}

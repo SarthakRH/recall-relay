@@ -1,0 +1,94 @@
+name: recall-relay
+services:
+  db:
+    image: ${POSTGRES_IMAGE:?set exact PostgreSQL 17 image digest}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: recallrelay
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_bootstrap_password
+    secrets:
+      - db_bootstrap_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [internal]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d recallrelay"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  api:
+    image: ${APP_IMAGE:?set exact application image digest}
+    restart: unless-stopped
+    env_file: [/etc/recall-relay/common.env, /etc/recall-relay/api.env]
+    environment: {PROCESS_ROLE: api}
+    command: ["uvicorn", "config.asgi:application", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [internal, outbound]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 768m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  worker:
+    image: ${APP_IMAGE:?set exact application image digest}
+    restart: unless-stopped
+    env_file: [/etc/recall-relay/common.env, /etc/recall-relay/worker.env]
+    environment: {PROCESS_ROLE: worker, WORKER_HEARTBEAT_FILE: /tmp/worker_heartbeat}
+    command: ["python", "manage.py", "worker", "--concurrency", "2", "--heartbeat-file", "/tmp/worker_heartbeat"]
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [internal, outbound]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 1g
+    stop_grace_period: 70s
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  caddy:
+    image: ${FRONTEND_IMAGE:?set exact frontend and Caddy image digest}
+    restart: unless-stopped
+    environment:
+      APP_HOST: ${APP_HOST:?set DNS hostname}
+      TLS_EMAIL: ${TLS_EMAIL:?set certificate contact}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [internal, outbound]
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+networks:
+  internal:
+    internal: true
+  outbound:
+secrets:
+  db_bootstrap_password:
+    file: /etc/recall-relay/db-bootstrap-password

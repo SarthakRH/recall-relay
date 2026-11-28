@@ -1,0 +1,247 @@
+name: rr-t17-recovery
+
+# T17 local backup-and-restore exercise.
+# Disposable synthetic databases and storage only.
+# AI, CPSC scheduler, external email, and automatic workers are disabled.
+
+services:
+  # SOURCE database: seeded with synthetic data, then backed up.
+  db-source:
+    image: postgres:17@sha256:d74eeac9a635390a49bc21bd49fccd973de707e2a53a76ac49b552b8712ec46f
+    restart: "no"
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: synthetic-t17-source-pw
+      APP_DB_NAME: recallrelay
+      APP_DB_USER: recallrelay_app
+      APP_DB_PASSWORD: synthetic-t17-app-pw
+    volumes:
+      - t17_source_pgdata:/var/lib/postgresql/data
+      - ./ops/local-db-init.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    networks:
+      - t17net
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  # RESTORE TARGET database: empty, receives the dump.
+  db-restore:
+    image: postgres:17@sha256:d74eeac9a635390a49bc21bd49fccd973de707e2a53a76ac49b552b8712ec46f
+    restart: "no"
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: synthetic-t17-restore-pw
+    volumes:
+      - t17_restore_pgdata:/var/lib/postgresql/data
+    networks:
+      - t17net
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  # Migrations on the source database
+  migrate-source:
+    image: recallrelay-backend:test
+    restart: "no"
+    environment:
+      APP_ENV: local
+      DISABLE_DOTENV: "true"
+      DJANGO_SECRET_KEY: synthetic-t17-secret-key-for-local-recovery-exercise-only-min-50-chars
+      DB_HOST: db-source
+      DB_PORT: "5432"
+      DB_NAME: recallrelay
+      DB_USER: postgres
+      DB_PASSWORD: synthetic-t17-source-pw
+      PROCESS_ROLE: migrate
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    depends_on:
+      db-source:
+        condition: service_healthy
+    networks:
+      - t17net
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  # API on restored database (for post-restore verification)
+  api-restore:
+    image: recallrelay-backend:test
+    restart: "no"
+    environment:
+      APP_ENV: local
+      APP_MODE: demo
+      DISABLE_DOTENV: "true"
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: synthetic-t17-secret-key-for-local-recovery-exercise-only-min-50-chars
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,api-restore
+      DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8099,http://127.0.0.1:8099
+      DB_HOST: db-restore
+      DB_PORT: "5432"
+      DB_NAME: recallrelay_restored
+      DB_USER: recallrelay_app
+      DB_PASSWORD: synthetic-t17-restore-app-pw
+      STORAGE_BACKEND: local
+      AI_ENABLED: "false"
+      CPSC_SCHEDULE_ENABLED: "false"
+      EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+      PROCESS_ROLE: api
+    command: ["uvicorn", "config.asgi:application", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      db-restore:
+        condition: service_healthy
+    networks:
+      - t17net
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - t17_restore_storage:/app/.local-storage
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request, sys; sys.exit(0) if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=3).getcode() == 200 else sys.exit(1)"]
+      interval: 4s
+      timeout: 3s
+      retries: 8
+    ports:
+      - "127.0.0.1:8099:8000"
+
+  # Worker on restored database (started only when explicitly needed)
+  worker-restore:
+    image: recallrelay-backend:test
+    restart: "no"
+    environment:
+      APP_ENV: local
+      APP_MODE: demo
+      DISABLE_DOTENV: "true"
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: synthetic-t17-secret-key-for-local-recovery-exercise-only-min-50-chars
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,api-restore
+      DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8099,http://127.0.0.1:8099
+      DB_HOST: db-restore
+      DB_PORT: "5432"
+      DB_NAME: recallrelay_restored
+      DB_USER: recallrelay_app
+      DB_PASSWORD: synthetic-t17-restore-app-pw
+      STORAGE_BACKEND: local
+      AI_ENABLED: "false"
+      CPSC_SCHEDULE_ENABLED: "false"
+      EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+      PROCESS_ROLE: worker
+      WORKER_HEARTBEAT_FILE: /tmp/worker_heartbeat
+    command: ["python", "manage.py", "worker", "--concurrency", "1", "--no-scheduler", "--exit-when-idle", "--heartbeat-file", "/tmp/worker_heartbeat"]
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      db-restore:
+        condition: service_healthy
+    networks:
+      - t17net
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - t17_restore_storage:/app/.local-storage
+    mem_limit: 1g
+
+  # Source API for seeding (runs alongside source db)
+  api-source:
+    image: recallrelay-backend:test
+    restart: "no"
+    environment:
+      APP_ENV: local
+      APP_MODE: demo
+      DISABLE_DOTENV: "true"
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: synthetic-t17-secret-key-for-local-recovery-exercise-only-min-50-chars
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,api-source
+      DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8098,http://127.0.0.1:8098
+      DB_HOST: db-source
+      DB_PORT: "5432"
+      DB_NAME: recallrelay
+      DB_USER: recallrelay_app
+      DB_PASSWORD: synthetic-t17-app-pw
+      STORAGE_BACKEND: local
+      AI_ENABLED: "false"
+      CPSC_SCHEDULE_ENABLED: "false"
+      EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+      PROCESS_ROLE: api
+    command: ["uvicorn", "config.asgi:application", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      db-source:
+        condition: service_healthy
+    networks:
+      - t17net
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - t17_source_storage:/app/.local-storage
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request, sys; sys.exit(0) if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=3).getcode() == 200 else sys.exit(1)"]
+      interval: 4s
+      timeout: 3s
+      retries: 8
+    ports:
+      - "127.0.0.1:8098:8000"
+
+  # Worker on source database (for processing seeded photo)
+  worker-source:
+    image: recallrelay-backend:test
+    restart: "no"
+    environment:
+      APP_ENV: local
+      APP_MODE: demo
+      DISABLE_DOTENV: "true"
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: synthetic-t17-secret-key-for-local-recovery-exercise-only-min-50-chars
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,api-source
+      DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8098,http://127.0.0.1:8098
+      DB_HOST: db-source
+      DB_PORT: "5432"
+      DB_NAME: recallrelay
+      DB_USER: recallrelay_app
+      DB_PASSWORD: synthetic-t17-app-pw
+      STORAGE_BACKEND: local
+      AI_ENABLED: "false"
+      CPSC_SCHEDULE_ENABLED: "false"
+      EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+      PROCESS_ROLE: worker
+      WORKER_HEARTBEAT_FILE: /tmp/worker_heartbeat
+    command: ["python", "manage.py", "worker", "--concurrency", "1", "--no-scheduler", "--exit-when-idle", "--heartbeat-file", "/tmp/worker_heartbeat"]
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      db-source:
+        condition: service_healthy
+    networks:
+      - t17net
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - t17_source_storage:/app/.local-storage
+    mem_limit: 1g
+
+volumes:
+  t17_source_pgdata:
+  t17_source_storage:
+  t17_restore_pgdata:
+  t17_restore_storage:
+
+networks:
+  t17net:

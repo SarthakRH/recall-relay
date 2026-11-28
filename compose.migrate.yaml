@@ -1,0 +1,13 @@
+services:
+  migrate:
+    image: ${APP_IMAGE:?set exact application image digest}
+    env_file: [/etc/recall-relay/common.env, /etc/recall-relay/migrate.env]
+    environment: {PROCESS_ROLE: migrate}
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [internal]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]

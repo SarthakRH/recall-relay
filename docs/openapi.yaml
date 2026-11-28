@@ -1,0 +1,1399 @@
+openapi: 3.1.0
+info:
+  title: Recall Relay API
+  version: 0.8.0
+  description: >
+    Local M1 build. It covers the endpoints implemented through T05, plus the read-only assistant
+    prototype route (ADR-0003, proposed; not production-ready). Unless marked otherwise,
+    every endpoint needs a same-origin session. Mutations need the X-CSRFToken header. Workspace
+    scope comes from the server-side session selection, never from a client-supplied tenant ID.
+    Consequential POSTs require an Idempotency-Key. Workflow error codes include CASE_VERSION_CONFLICT,
+    STALE_PROPOSAL, PROPOSAL_NOT_PENDING, DIGEST_MISMATCH, NOT_ASSIGNEE and ACKNOWLEDGEMENT_REQUIRED.
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: sessionid
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque signed cursor from a previous page. It is bound to the workspace and is not an authorization token.
+      schema: {type: string}
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: {type: string, pattern: "^[A-Za-z0-9._:-]{8,128}$"}
+  responses:
+    Error:
+      description: Standard error shape (401 unauthenticated, 403 role/CSRF/workspace, 404 not visible, 409 conflict, 413 too large, 422 semantic).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, request_id, retryable, details]
+          properties:
+            code: {type: string, pattern: "^[A-Z_]+$"}
+            message: {type: string}
+            request_id: {type: [string, "null"]}
+            retryable: {type: boolean}
+            details: {type: object}
+    Me:
+      type: object
+      required: [user, memberships, selected_tenant_id, mfa_verified]
+      properties:
+        user:
+          type: object
+          required: [id, email]
+          properties: {id: {type: string}, email: {type: string}}
+        memberships:
+          type: array
+          items: {$ref: "#/components/schemas/MembershipSummary"}
+        selected_tenant_id: {type: [string, "null"]}
+        mfa_verified: {type: boolean, description: "Always false until T07 adds MFA."}
+    MembershipSummary:
+      type: object
+      required: [tenant_id, tenant_name, tenant_slug, tenant_mode, roles]
+      properties:
+        tenant_id: {type: string}
+        tenant_name: {type: string}
+        tenant_slug: {type: string}
+        tenant_mode: {type: string, enum: [demo, live]}
+        roles:
+          type: array
+          items: {type: string, enum: [operator, reviewer, owner]}
+    Member:
+      type: object
+      required: [id, email, roles, created_at, revoked_at]
+      properties:
+        id: {type: string}
+        email: {type: string}
+        roles: {type: array, items: {type: string}}
+        created_at: {type: string, format: date-time}
+        revoked_at: {type: [string, "null"], format: date-time}
+    InvitationSummary:
+      type: object
+      required: [id, email, roles, expires_at]
+      properties:
+        id: {type: string}
+        email: {type: string}
+        roles: {type: array, items: {type: string}}
+        expires_at: {type: string, format: date-time}
+    InvitationAcceptResult:
+      type: object
+      required: [message, user_id, email, tenant_id]
+      properties:
+        message: {type: string}
+        user_id: {type: string}
+        email: {type: string}
+        tenant_id: {type: string}
+    PasswordResetResponse:
+      type: object
+      required: [message]
+      properties:
+        message: {type: string}
+    Page:
+      type: object
+      required: [results, next_cursor, has_more]
+      properties:
+        results: {type: array}
+        next_cursor: {type: [string, "null"]}
+        has_more: {type: boolean}
+    ImportInspection:
+      type: object
+      required: [header, suggested_mapping, file_errors, target_fields, required_fields]
+      properties:
+        header: {type: array, items: {type: string}}
+        suggested_mapping: {type: object, additionalProperties: {type: string}}
+        file_errors: {type: array, items: {type: string}}
+        target_fields: {type: array, items: {type: string}}
+        required_fields: {type: array, items: {type: string}}
+    ImportPreview:
+      type: object
+      required: [id, status, file_name, file_sha256, mapping, mapping_sha256, file_errors, row_count,
+                 valid_row_count, error_row_count, rows, commit_summary, committed_at, created_at,
+                 commit_job, screening_job]
+      properties:
+        id: {type: string}
+        status: {type: string, enum: [previewed, rejected, committed]}
+        file_name: {type: string}
+        file_size: {type: integer}
+        file_sha256: {type: string, pattern: "^[0-9a-f]{64}$"}
+        mapping: {type: object, additionalProperties: {type: string}}
+        mapping_sha256: {type: string, pattern: "^[0-9a-f]{64}$"}
+        file_errors: {type: array, items: {type: string}}
+        row_count: {type: integer}
+        valid_row_count: {type: integer}
+        error_row_count: {type: integer}
+        rows:
+          type: array
+          items:
+            type: object
+            required: [row_number, values, errors, warnings]
+            properties:
+              row_number: {type: integer}
+              values: {type: object, additionalProperties: {type: [string, "null"]}}
+              errors: {type: array, items: {type: string}}
+              warnings: {type: array, items: {type: string}}
+              data_origin: {type: [string, "null"]}
+        commit_summary: {type: [object, "null"]}
+        committed_at: {type: [string, "null"]}
+        commit_job:
+          description: The durable commit job (T06); null before a commit is requested or for pre-T06 commits.
+          oneOf: [{$ref: "#/components/schemas/Job"}, {type: "null"}]
+        screening_job:
+          description: Background screening enqueued by a successful commit; null until then.
+          oneOf: [{$ref: "#/components/schemas/Job"}, {type: "null"}]
+        created_at: {type: string}
+    Job:
+      type: object
+      description: Durable PostgreSQL job (T06). Poll the owning resource until status is succeeded or dead.
+      additionalProperties: false
+      required: [id, kind, status, attempts, max_attempts, available_at, last_error_code, created_at, finished_at]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string}
+        status: {type: string, enum: [queued, leased, succeeded, dead, cancelled]}
+        attempts: {type: integer, minimum: 0}
+        max_attempts: {type: integer, minimum: 1}
+        available_at: {type: string}
+        last_error_code: {type: string}
+        created_at: {type: string}
+        finished_at: {type: [string, "null"]}
+    CommitAccepted:
+      type: object
+      required: [import, job]
+      properties:
+        import: {$ref: "#/components/schemas/ImportPreview"}
+        job:
+          description: The commit job; null only for an import committed before T06.
+          oneOf: [{$ref: "#/components/schemas/Job"}, {type: "null"}]
+    Candidate:
+      type: object
+      required: [id, kind, kind_label, rule_version, reasons, created_at]
+      properties:
+        id: {type: string}
+        kind: {type: string, enum: [exact, ambiguous, conflicting, missing_identifiers, unlisted_model]}
+        kind_label: {type: string}
+        rule_version: {type: string}
+        reasons:
+          type: object
+          required: [rule_version, summary, matched, partial, disagreeing, missing, notes]
+        created_at: {type: string}
+    CaseSummary:
+      type: object
+      required: [id, status, status_label, version, kind, kind_label, external_id, product_name,
+                 recall_number, notice_title, stale, created_at, updated_at]
+      properties:
+        id: {type: string}
+        status: {type: string, enum: [open, needs_evidence, review_ready, action_pending_ack, resolved, reopened]}
+        status_label: {type: string}
+        version: {type: integer}
+        kind: {type: string}
+        kind_label: {type: string}
+        external_id: {type: string}
+        product_name: {type: string}
+        recall_number: {type: string}
+        notice_title: {type: string}
+        stale: {type: boolean}
+        created_at: {type: string}
+        updated_at: {type: string}
+    CaseDetail:
+      allOf:
+        - $ref: "#/components/schemas/CaseSummary"
+        - type: object
+          required: [opened_reason, opened_by, tenant_mode, candidate, stock, notice, available_actions]
+          properties:
+            opened_reason: {type: string}
+            opened_by: {type: string}
+            tenant_mode: {type: string}
+            candidate: {$ref: "#/components/schemas/Candidate"}
+            stock:
+              type: object
+              required: [item_id, external_id, revision, is_current, data_origin, product_name, quantity,
+                         location, identifiers, observed_at, source]
+            notice:
+              type: object
+              required: [recall_number, revision, is_current, title, description, notice_url, retrieved_at,
+                         retrieval_url, payload_sha256, coverage_note, provenance, identifiers]
+              properties:
+                provenance:
+                  description: >-
+                    Derived from stored provenance. `revision_retrieved_at` is the immutable revision's own
+                    retrieval; `publication` is only the publication this case was screened under (null if
+                    unknown), so an older screened revision never shows a newer publication's times.
+                  type: object
+                  required: [kind, revision_retrieved_at, feed_response, publication, note]
+                  properties:
+                    kind: {type: string, enum: [saved_fixture, feed_response]}
+                    revision_retrieved_at: {type: string, format: date-time}
+                    feed_response:
+                      type: [object, "null"]
+                      required: [response_id, run_id, window_start, window_end, request_url, http_status,
+                                 retrieved_at, payload_sha256]
+                    publication:
+                      type: [object, "null"]
+                      required: [id, generation, observed_at, is_current, latest_observed_at]
+                      properties:
+                        generation: {type: integer, minimum: 1}
+                        observed_at: {type: string, format: date-time}
+                        is_current: {type: boolean}
+                        latest_observed_at: {type: [string, "null"], format: date-time}
+                    note: {type: string}
+            resolution: {type: [object, "null"]}
+            evidence:
+              type: array
+              items:
+                type: object
+                required: [id, text, content_sha256, origin, captured_at, source_actor, verification_status]
+                properties:
+                  kind: {type: string, enum: [text, photo]}
+                  photo:
+                    description: Photo evidence only (T08). Hashes and processing version; never a storage key or URL.
+                    type: [object, "null"]
+                    properties:
+                      photo_id: {type: string, format: uuid}
+                      media_type: {type: string, enum: [image/jpeg, image/png]}
+                      original_sha256: {type: string}
+                      derivative_sha256: {type: string}
+                      pipeline_version: {type: integer}
+            tasks:
+              type: array
+              items:
+                type: object
+                required: [id, question, requested_fields, assignee, assigned_to_me, status]
+            proposals:
+              type: array
+              items: {$ref: "#/components/schemas/Proposal"}
+            hold: {oneOf: [{type: "null"}, {$ref: "#/components/schemas/Hold"}]}
+            timeline:
+              type: array
+              items:
+                type: object
+                required: [id, sequence, action, actor, object_type, object_id, case_version, created_at]
+            assignable_operators: {type: array}
+            my_roles: {type: array, items: {type: string}}
+            available_actions:
+              type: array
+              description: Display hints for the caller's roles. The server enforces every action independently.
+              items:
+                type: string
+                enum: [add_evidence, request_evidence, draft_hold, decide_proposal, acknowledge, close, reopen]
+    Proposal:
+      type: object
+      required: [id, type, status, payload, digest, case_version, evidence_hashes, expires_at, created_by, decision]
+      properties:
+        id: {type: string}
+        type: {type: string, enum: [internal_hold]}
+        status: {type: string, enum: [pending_review, approved, rejected, expired, invalidated]}
+        status_reason: {type: string}
+        payload: {type: object, required: [action, inventory_revision_id, recall_revision_id, quantity, assignee_id, supporting_evidence_ids]}
+        digest: {type: string, pattern: "^[0-9a-f]{64}$"}
+        case_version: {type: integer}
+        evidence_hashes: {type: array}
+        expires_at: {type: string}
+        created_by: {type: string}
+        decision: {type: [object, "null"]}
+    Hold:
+      type: object
+      description: >
+        An application record only. `physical_action` stays `not_confirmed` until the assigned operator
+        acknowledges what physically happened.
+      required: [id, proposal_id, status, application_record, physical_action, quantity, location, assigned_to,
+                 approved_by, approved_at, acknowledged_at, acknowledgements]
+      properties:
+        id: {type: string}
+        proposal_id: {type: string}
+        status: {type: string, enum: [recorded, acknowledged]}
+        application_record: {type: string, enum: [recorded]}
+        physical_action: {type: string, enum: [not_confirmed, acknowledged]}
+        quantity: {type: integer}
+        location: {type: string}
+        assigned_to: {type: object}
+        approved_by: {type: string}
+        approved_at: {type: string}
+        acknowledged_at: {type: [string, "null"]}
+        acknowledgements: {type: array}
+    AssistantRunStep:
+      type: object
+      additionalProperties: false
+      required: [number, kind, tool_name, status, error_code, summary, created_at]
+      properties:
+        number: {type: integer}
+        kind: {type: string, enum: [model, tool, final, system]}
+        tool_name: {type: string, description: A registry tool name, unknown for a rejected unregistered name, or empty.}
+        status: {type: string, enum: [ok, rejected, failed]}
+        error_code: {type: string}
+        summary: {type: string, description: Server-written plain text; never model prose or evidence text.}
+        created_at: {type: string, format: date-time}
+    AssistantDraft:
+      type: object
+      additionalProperties: false
+      required: [id, kind, status, action_ready, payload, case_version, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [evidence_request, internal_hold, reviewer_handoff]}
+        status: {type: string, enum: [draft, stale]}
+        action_ready: {type: boolean, description: Hold drafts only; true only with a fresh feed and unchanged case context.}
+        payload: {type: object}
+        case_version: {type: integer}
+        created_at: {type: string, format: date-time}
+    AssistantRunSummary:
+      type: object
+      required: [id, case_id, parent_run_id, status, outcome, error_code, question, case_version, stale, stale_reason, created_at, started_at, finished_at, deadline_at, version, can_cancel]
+      properties:
+        id: {type: string, format: uuid}
+        case_id: {type: string, format: uuid}
+        parent_run_id: {type: [string, "null"], format: uuid}
+        status: {type: string, enum: [queued, running, waiting_for_human, succeeded, failed, cancelled, stale]}
+        outcome: {type: [string, "null"], enum: [assessment, handoff, budget_exhausted, deadline, cancelled, failed, stale, null]}
+        error_code: {type: string}
+        question: {type: string}
+        case_version: {type: integer}
+        stale: {type: boolean}
+        stale_reason: {type: string}
+        created_at: {type: string, format: date-time}
+        started_at: {type: [string, "null"], format: date-time}
+        finished_at: {type: [string, "null"], format: date-time}
+        deadline_at: {type: [string, "null"], format: date-time}
+        version: {type: integer}
+        can_cancel: {type: boolean}
+    AssistantRun:
+      allOf:
+        - $ref: "#/components/schemas/AssistantRunSummary"
+        - type: object
+          required: [limits, cost, steps, result, drafts]
+          properties:
+            limits:
+              type: object
+              required: [tool_executions, max_tool_executions, model_attempts, max_model_attempts, deadline_seconds]
+              properties:
+                tool_executions: {type: integer, maximum: 6}
+                max_tool_executions: {type: integer, const: 6}
+                model_attempts: {type: integer, maximum: 5}
+                max_model_attempts: {type: integer, maximum: 5}
+                deadline_seconds: {type: integer, const: 180}
+            cost:
+              type: object
+              required: [status, cost_usd]
+              properties:
+                status: {type: string, enum: [settled, unknown, none], description: unknown means pending reconciliation and is never zero.}
+                cost_usd: {type: [string, "null"]}
+            steps: {type: array, items: {$ref: "#/components/schemas/AssistantRunStep"}}
+            result:
+              description: Validated assessment; every evidence entry resolves to a stored span the run read. Never a clearance.
+              oneOf:
+                - type: "null"
+                - type: object
+                  required: [assessment, summary, missing_fields, evidence, suggested_next_step]
+                  properties:
+                    assessment: {type: string, enum: [possible_match, identifier_conflict, insufficient_evidence]}
+                    summary: {type: string, maxLength: 1000}
+                    missing_fields: {type: array, items: {type: string}}
+                    evidence:
+                      type: array
+                      maxItems: 12
+                      items:
+                        type: object
+                        required: [evidence_id, span_id, claim, quote]
+                        properties:
+                          evidence_id: {type: string, format: uuid}
+                          span_id: {type: string}
+                          claim: {type: string}
+                          quote: {type: string, description: Stored span text supplied by the server.}
+                    suggested_next_step: {type: string, enum: [request_evidence, review_application_hold, human_review]}
+            drafts: {type: array, items: {$ref: "#/components/schemas/AssistantDraft"}}
+    AssistantRunEnvelope:
+      type: object
+      required: [run]
+      properties: {run: {$ref: "#/components/schemas/AssistantRun"}}
+    AssistantExplanation:
+      type: object
+      additionalProperties: false
+      required: [run_id, status, answer, case_version, omitted_evidence, evidence, cost_usd, read_only, prototype]
+      properties:
+        run_id: {type: string, format: uuid}
+        status: {type: string, enum: [answered, abstained]}
+        case_version: {type: integer}
+        omitted_evidence: {type: integer, minimum: 0, description: Total evidence items left out of the context.}
+        evidence:
+          type: object
+          description: >
+            Server-generated evidence accounting (case evidence UUIDs, at most 20 per list). A conclusive
+            answer that leaves any sent item uncited is replaced by the abstention. Coverage is a
+            conservative rule, not proof that the model reasoned correctly.
+          additionalProperties: false
+          required: [sent, uncited, omitted]
+          properties:
+            sent: {type: array, maxItems: 20, items: {type: string, format: uuid}}
+            uncited: {type: array, maxItems: 20, items: {type: string, format: uuid}}
+            omitted: {type: array, maxItems: 20, items: {type: string, format: uuid}}
+        cost_usd: {type: [string, "null"], description: Provider-reported cost as a decimal string; null when unknown.}
+        read_only: {const: true}
+        prototype: {const: true}
+        answer:
+          type: object
+          additionalProperties: false
+          required: [assessment, summary, missing_fields, citations]
+          properties:
+            assessment: {type: string, enum: [possible_match, identifier_conflict, insufficient_evidence]}
+            summary: {type: string, maxLength: 1000}
+            missing_fields:
+              type: array
+              items: {type: string, enum: [brand, model, serial, date_code, upc, label_photo]}
+            citations:
+              type: array
+              maxItems: 12
+              items:
+                type: object
+                additionalProperties: false
+                required: [source_id, quote, claim]
+                properties:
+                  source_id: {type: string}
+                  quote: {type: string, maxLength: 300}
+                  claim: {type: string, maxLength: 300}
+    PhotoItem:
+      type: object
+      required: [photo_id, status, state, attention_code, failure_code, media_type, original_sha256,
+                 derivative_sha256, derivative_size, created_by, created_at, ready_at, evidence_id, can_attach]
+      properties:
+        photo_id: {type: string, format: uuid}
+        status: {type: string, enum: [pending, ready, failed]}
+        state:
+          type: string
+          enum: [processing, needs_attention, failed, ready, attached]
+          description: needs_attention means processing stopped (job exhausted, cancelled or missing); it is not progressing.
+        attention_code: {type: string}
+        failure_code: {type: string}
+        media_type: {type: string, enum: [image/jpeg, image/png]}
+        original_sha256: {type: string}
+        derivative_sha256: {type: [string, "null"]}
+        derivative_size: {type: [integer, "null"]}
+        created_by: {type: string}
+        created_at: {type: string, format: date-time}
+        ready_at: {type: [string, "null"], format: date-time}
+        evidence_id: {type: [string, "null"], format: uuid}
+        can_attach: {type: boolean}
+    CaseMutation:
+      type: object
+      required: [case]
+      properties:
+        case: {$ref: "#/components/schemas/CaseDetail"}
+    Notification:
+      type: object
+      required: [id, action, action_label, case_id, case_display, case_status, is_task_outstanding, is_read, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        action: {type: string, enum: [task_assigned, task_answered]}
+        action_label: {type: string}
+        actor_email: {type: [string, "null"]}
+        case_id: {type: string, format: uuid}
+        case_display: {type: string}
+        case_status: {type: string}
+        item_sku: {type: [string, "null"]}
+        item_model: {type: [string, "null"]}
+        task_id: {type: [string, "null"], format: uuid}
+        task_status: {type: [string, "null"], enum: [open, answered]}
+        is_task_outstanding: {type: boolean}
+        read_at: {type: [string, "null"], format: date-time}
+        is_read: {type: boolean}
+        created_at: {type: string, format: date-time}
+    NotificationList:
+      type: object
+      required: [results, next_cursor, has_more, unread_count]
+      properties:
+        results:
+          type: array
+          items: {$ref: "#/components/schemas/Notification"}
+        next_cursor: {type: [string, "null"]}
+        has_more: {type: boolean}
+        unread_count: {type: integer}
+    UnreadCountResponse:
+      type: object
+      required: [unread_count]
+      properties:
+        unread_count: {type: integer}
+security:
+  - session: []
+paths:
+  /health/live:
+    get:
+      summary: Liveness only. No database and no configuration output.
+      security: []
+      responses:
+        "200": {description: OK}
+  /auth/csrf:
+    get:
+      summary: Set the CSRF cookie and return the token for X-CSRFToken.
+      security: []
+      responses:
+        "200": {description: Token issued}
+  /auth/login:
+    post:
+      summary: Email/password login. CSRF is enforced for anonymous callers. The session key rotates.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties: {email: {type: string}, password: {type: string}}
+      responses:
+        "200": {description: Signed in, content: {application/json: {schema: {$ref: "#/components/schemas/Me"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /auth/mfa/setup:
+    post:
+      summary: Start TOTP enrollment
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uri: {type: string}
+                  secret: {type: string}
+  /auth/mfa/setup/confirm:
+    post:
+      summary: Confirm TOTP enrollment and generate recovery codes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: {type: string}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recovery_codes:
+                    type: array
+                    items: {type: string}
+  /auth/mfa/verify:
+    post:
+      summary: Verify TOTP token or unused recovery code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: {type: string}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+  /auth/password-reset:
+    post:
+      summary: Request password reset email (generic response).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: {type: string}
+      responses:
+        "200":
+          description: Generic confirmation
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PasswordResetResponse"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /auth/password-reset/confirm:
+    post:
+      summary: Confirm password reset with token and set new password.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: {type: string}
+                password: {type: string}
+      responses:
+        "200":
+          description: Password reset confirmed
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PasswordResetResponse"}
+        "400": {$ref: "#/components/responses/Error"}
+  /auth/logout:
+    post:
+      summary: Flush the session.
+      responses:
+        "204": {description: Signed out}
+        "401": {$ref: "#/components/responses/Error"}
+  /auth/me:
+    get:
+      summary: Current user, active memberships and selected workspace.
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Me"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+  /auth/select-tenant:
+    post:
+      summary: Select a workspace. Requires an active membership; otherwise 404, the same as an unknown workspace.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [tenant_id], properties: {tenant_id: {type: string, format: uuid}}}
+      responses:
+        "200": {description: Selected, content: {application/json: {schema: {$ref: "#/components/schemas/Me"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /tenant:
+    get:
+      summary: The selected workspace and the caller's roles in it.
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/MembershipSummary"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+  /members:
+    get:
+      summary: Members of the selected workspace (owner only), newest first.
+      parameters: [{$ref: "#/components/parameters/Cursor"}, {$ref: "#/components/parameters/Limit"}]
+      responses:
+        "200": {description: Page of members, content: {application/json: {schema: {$ref: "#/components/schemas/Page"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+  /members/{membership_id}:
+    parameters: [{name: membership_id, in: path, required: true, schema: {type: string}}]
+    get:
+      summary: One member of the selected workspace (owner only).
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Member"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+    patch:
+      summary: Update member roles or revoke membership (owner only with recent MFA).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                revoked: {type: boolean}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Member"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /invitations:
+    post:
+      summary: Create an expiring, single-use invitation (owner only with recent MFA).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, roles]
+              properties:
+                email: {type: string}
+                roles:
+                  type: array
+                  items: {type: string, enum: [operator, reviewer, owner]}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/InvitationSummary"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /invitations/accept:
+    post:
+      summary: Accept an invitation token and join a workspace.
+      description: Consumes a single-use invitation token. For new accounts, password is required and validated against policy. For existing accounts, requires authentication as the invited user under normal login/MFA policy and leaves existing credentials unchanged.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: {type: string}
+                password: {type: string, description: "Required for new accounts; ignored for existing accounts."}
+      responses:
+        "200":
+          description: Accepted
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/InvitationAcceptResult"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /inventory/imports/inspect:
+    post:
+      summary: Read a CSV header and suggest a column mapping (operator). Nothing is stored.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {type: object, required: [file], properties: {file: {type: string, format: binary}}}
+      responses:
+        "200": {description: Header, content: {application/json: {schema: {$ref: "#/components/schemas/ImportInspection"}}}}
+        "413": {$ref: "#/components/responses/Error"}
+  /inventory/imports:
+    post:
+      summary: Stage a CSV with an explicit mapping and return the row-by-row preview (operator). Stock is unchanged.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, mapping]
+              properties:
+                file: {type: string, format: binary}
+                mapping: {type: string, description: JSON object mapping target fields to CSV column names.}
+      responses:
+        "201": {description: Staged, content: {application/json: {schema: {$ref: "#/components/schemas/ImportPreview"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+  /inventory/imports/{import_id}:
+    parameters: [{name: import_id, in: path, required: true, schema: {type: string}}]
+    get:
+      summary: A staged or committed import (operator).
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/ImportPreview"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /inventory/imports/{import_id}/commit:
+    parameters: [{name: import_id, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: Request a commit of a previewed import (operator). The file and mapping hashes must match the preview.
+      description: >
+        T06: the request is validated and a durable commit job is enqueued in the same transaction as the
+        idempotency record; the stock is changed by the worker, not by this request. Poll
+        GET /inventory/imports/{import_id} until commit_job.status is succeeded (status becomes committed)
+        or dead. One commit job exists per import. With matching hashes, a new Idempotency-Key
+        returns the existing job unless it is dead or cancelled; that case returns 409 and an
+        operator must retry the job. Repeating the same request with an already recorded
+        Idempotency-Key replays its original 202 response (Idempotent-Replayed: true), even if
+        the job has since stopped; poll GET for its current status.
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_file_sha256, expected_mapping_sha256]
+              properties:
+                expected_file_sha256: {type: string}
+                expected_mapping_sha256: {type: string}
+                exclude_invalid_rows: {type: boolean, default: false}
+      responses:
+        "202":
+          description: Commit job accepted (or replayed with Idempotent-Replayed true)
+          content: {application/json: {schema: {$ref: "#/components/schemas/CommitAccepted"}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409":
+          description: >
+            Conflict, including a new-key request when the existing commit job is dead or
+            cancelled. The error directs an operator to retry the job. A recorded same-key
+            request instead replays its original response.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "422": {$ref: "#/components/responses/Error"}
+  /feed-status:
+    get:
+      summary: >-
+        CPSC feed status (any member). Recent retrieval freshness (warning 10 h, stale 12 h), completed
+        LastPublishDate coverage ranges (never a complete-history claim), and this workspace's last
+        screening are reported separately. Failed runs appear only as the last attempt or failure.
+      responses:
+        "200":
+          description: Feed status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [source, retrieval, automated_proposals, coverage, screening, last_attempt, last_success,
+                  last_failure]
+                properties:
+                  source: {type: string, enum: [cpsc]}
+                  retrieval:
+                    type: object
+                    required: [state, last_success_at, watermark]
+                    properties:
+                      state: {type: string, enum: [never, fresh, warning, stale]}
+                      last_success_at: {type: [string, "null"], format: date-time}
+                      age_seconds: {type: [integer, "null"]}
+                      warning_after_hours: {type: integer}
+                      stale_after_hours: {type: integer}
+                      watermark: {type: [string, "null"], format: date}
+                  automated_proposals:
+                    description: >-
+                      No automated action-ready proposals exist yet; `implemented` and `permitted` are false.
+                      Proposals are drafted by human reviewers, which a stale feed does not block.
+                    type: object
+                    required: [implemented, permitted, feed_fresh_enough]
+                    properties:
+                      implemented: {type: boolean, const: false}
+                      permitted: {type: boolean, const: false}
+                      feed_fresh_enough: {type: boolean}
+                      note: {type: string}
+                  last_attempt: {type: [object, "null"]}
+                  last_success: {type: [object, "null"]}
+                  last_failure: {type: [object, "null"]}
+                  last_reconciliation: {type: [object, "null"]}
+                  active_job: {type: [object, "null"]}
+                  coverage:
+                    type: object
+                    required: [ranges, days_covered, history_complete]
+                    properties:
+                      ranges:
+                        type: array
+                        items:
+                          type: object
+                          properties: {first_day: {type: string, format: date}, last_day: {type: string, format: date}}
+                      days_covered: {type: integer}
+                      history_complete: {type: boolean, const: false}
+                      note: {type: string}
+                  latest_upstream_publish_date: {type: [string, "null"], format: date}
+                  screening:
+                    type: object
+                    description: >-
+                      Completed screening work for this workspace. A publication fan-out counts only after its
+                      final batch; `behind_feed` stays true while any current publication's fan-out or this
+                      workspace's own screening job is unfinished.
+                    required: [last_screened_at, last_inventory_screening_at, last_publication_rescreen_at,
+                      pending_publications, inventory_screening_pending, behind_feed]
+                    properties:
+                      last_screened_at: {type: [string, "null"], format: date-time}
+                      last_inventory_screening_at: {type: [string, "null"], format: date-time}
+                      last_publication_rescreen_at: {type: [string, "null"], format: date-time}
+                      pending_publications: {type: integer, minimum: 0}
+                      inventory_screening_pending: {type: boolean}
+                      behind_feed: {type: boolean}
+                  checked_at: {type: string, format: date-time}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /screenings:
+    post:
+      summary: Match current stock against current notices under the current rule (operator). Safe to repeat.
+      responses:
+        "200": {description: Candidates per item, with no-match wording where none were found}
+        "403": {$ref: "#/components/responses/Error"}
+  /cases:
+    get:
+      summary: Cases in the selected workspace, newest first (any member).
+      parameters: [{$ref: "#/components/parameters/Cursor"}, {$ref: "#/components/parameters/Limit"}]
+      responses:
+        "200": {description: Page of CaseSummary, content: {application/json: {schema: {$ref: "#/components/schemas/Page"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+    post:
+      summary: Open, or return, the durable case for a current candidate (operator).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [candidate_id, reason]
+              properties: {candidate_id: {type: string, format: uuid}, reason: {type: string, maxLength: 1000}}
+      responses:
+        "201": {description: Opened}
+        "200": {description: Existing case returned}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /cases/{case_id}:
+    parameters: [{name: case_id, in: path, required: true, schema: {type: string}}]
+    get:
+      summary: Case workspace data. It shows the stock and notice revisions that were screened, side by side.
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/CaseDetail"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /cases/{case_id}/evidence:
+    parameters: [{name: case_id, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: Add immutable text evidence with provenance (operator). Invalidates pending proposals.
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, text, origin]
+              properties:
+                expected_version: {type: integer}
+                text: {type: string, maxLength: 5000}
+                origin: {type: string, enum: [stock_check, supplier_transcript, document, other]}
+                origin_note: {type: string}
+                captured_at: {type: [string, "null"], format: date-time}
+      responses:
+        "201": {description: Added, content: {application/json: {schema: {$ref: "#/components/schemas/CaseMutation"}}}}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /cases/{case_id}/photos:
+    parameters: [{name: case_id, in: path, required: true, schema: {type: string}}]
+    get:
+      summary: Bounded, newest-first photo list for a case in the selected workspace (any active member).
+      parameters:
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 100}}
+        - {name: cursor, in: query, required: false, schema: {type: string}}
+      responses:
+        "200":
+          description: One page of photos with processing state.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results, next_cursor, has_more]
+                properties:
+                  results: {type: array, items: {$ref: "#/components/schemas/PhotoItem"}}
+                  next_cursor: {type: [string, "null"]}
+                  has_more: {type: boolean}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    post:
+      summary: Upload a bounded JPEG or PNG to private pending quarantine (operator, CSRF required).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: {type: string, format: binary}
+      responses:
+        "201":
+          description: Pending photo ID only; no object reference or storage URL.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [photo_id, status]
+                properties:
+                  photo_id: {type: string, format: uuid}
+                  status: {type: string, enum: [pending]}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /cases/{case_id}/photos/{photo_id}:
+    parameters:
+      - {name: case_id, in: path, required: true, schema: {type: string}}
+      - {name: photo_id, in: path, required: true, schema: {type: string}}
+    get:
+      summary: One photo's processing state (any active member with access to the case).
+      responses:
+        "200": {description: Photo state, content: {application/json: {schema: {$ref: "#/components/schemas/PhotoItem"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /cases/{case_id}/photos/{photo_id}/evidence:
+    parameters:
+      - {name: case_id, in: path, required: true, schema: {type: string}}
+      - {name: photo_id, in: path, required: true, schema: {type: string}}
+    post:
+      summary: Attach a ready, verified photo as immutable case evidence (operator). Not a safety finding.
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, caption, origin]
+              properties:
+                expected_version: {type: integer}
+                caption: {type: string, maxLength: 1000}
+                origin: {type: string, enum: [stock_check, supplier_transcript, document, other]}
+                origin_note: {type: string}
+                captured_at: {type: [string, "null"], format: date-time}
+      responses:
+        "201":
+          description: Attached; the case version increased and pending proposals were invalidated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [evidence_id, case]
+                properties:
+                  evidence_id: {type: string, format: uuid}
+                  case: {$ref: "#/components/schemas/CaseDetail"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /cases/{case_id}/photos/{photo_id}/retry:
+    parameters:
+      - {name: case_id, in: path, required: true, schema: {type: string}}
+      - {name: photo_id, in: path, required: true, schema: {type: string}}
+    post:
+      summary: Retry stopped processing of a pending photo once (operator; T06 operator retry, deduplicated).
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: {type: string, maxLength: 500}
+      responses:
+        "202": {description: Requeued; the photo's new state, content: {application/json: {schema: {$ref: "#/components/schemas/PhotoItem"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /cases/{case_id}/photos/{photo_id}/content:
+    parameters:
+      - {name: case_id, in: path, required: true, schema: {type: string}}
+      - {name: photo_id, in: path, required: true, schema: {type: string}}
+    get:
+      summary: Download a verified, ready private photo for a case in the selected workspace.
+      responses:
+        "200":
+          description: Verified image bytes. Private, no-store, nosniff and attachment headers apply.
+          content:
+            image/jpeg: {schema: {type: string, format: binary}}
+            image/png: {schema: {type: string, format: binary}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /cases/{case_id}/tasks:
+    parameters: [{name: case_id, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: Request evidence from an active operator in this workspace (operator or reviewer).
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, question, requested_fields, assignee_id]
+              properties:
+                expected_version: {type: integer}
+                question: {type: string, maxLength: 1000}
+                requested_fields: {type: array, items: {type: string, enum: [brand, model, serial, date_code, upc, label_text]}}
+                assignee_id: {type: string, format: uuid}
+                due_at: {type: [string, "null"], format: date-time}
+      responses:
+        "201": {description: Requested, content: {application/json: {schema: {$ref: "#/components/schemas/CaseMutation"}}}}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /tasks:
+    get:
+      summary: Evidence requests assigned to the caller in the selected workspace.
+      parameters: [{$ref: "#/components/parameters/Cursor"}, {$ref: "#/components/parameters/Limit"}]
+      responses:
+        "200": {description: Page of tasks, content: {application/json: {schema: {$ref: "#/components/schemas/Page"}}}}
+  /tasks/{task_id}/reply:
+    parameters: [{name: task_id, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: Answer an assigned evidence request with text evidence (the assignee, with the operator role).
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, text]
+              properties:
+                expected_version: {type: integer}
+                text: {type: string, maxLength: 5000}
+                captured_at: {type: [string, "null"], format: date-time}
+      responses:
+        "201": {description: Answered, content: {application/json: {schema: {$ref: "#/components/schemas/CaseMutation"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /cases/{case_id}/proposals:
+    parameters: [{name: case_id, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: Draft a manual internal-hold proposal (reviewer). The payload and digest are then immutable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, type, reason, quantity, assignee_id, evidence_ids]
+              properties:
+                expected_version: {type: integer}
+                type: {type: string, enum: [internal_hold]}
+                reason: {type: string, maxLength: 1000}
+                quantity: {type: integer, minimum: 1}
+                assignee_id: {type: string, format: uuid, description: Operator who performs and acknowledges the physical action.}
+                evidence_ids: {type: array, minItems: 1, maxItems: 12, items: {type: string, format: uuid}}
+      responses:
+        "201": {description: Pending review, content: {application/json: {schema: {$ref: "#/components/schemas/CaseMutation"}}}}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /proposals/{proposal_id}/decision:
+    parameters: [{name: proposal_id, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: >
+        Approve or reject the exact proposal digest at the expected case version (reviewer). Approval
+        records the application hold once; physical acknowledgement remains pending.
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, expected_version, proposal_digest, reason]
+              properties:
+                decision: {type: string, enum: [approve, reject]}
+                expected_version: {type: integer}
+                proposal_digest: {type: string, pattern: "^[0-9a-f]{64}$"}
+                reason: {type: string, maxLength: 1000}
+      responses:
+        "200":
+          description: >
+            Decided. For an approval, application_action_status is committed and
+            physical_acknowledgement_status is pending.
+          content: {application/json: {schema: {$ref: "#/components/schemas/CaseMutation"}}}
+        "409": {$ref: "#/components/responses/Error"}
+  /actions/{hold_id}/acknowledgements:
+    parameters: [{name: hold_id, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: The assigned operator states what physically happened and when. Never inferred from approval.
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text, occurred_at]
+              properties:
+                text: {type: string, maxLength: 2000}
+                occurred_at: {type: string, format: date-time}
+                evidence_ids: {type: array, items: {type: string, format: uuid}}
+      responses:
+        "201": {description: Acknowledged, content: {application/json: {schema: {$ref: "#/components/schemas/CaseMutation"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /cases/{case_id}/close:
+    parameters: [{name: case_id, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: Resolve with a reason (reviewer). The action_completed resolution requires an acknowledged physical action.
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, resolution, reason]
+              properties:
+                expected_version: {type: integer}
+                resolution: {type: string, enum: [action_completed, insufficient_evidence, duplicate, not_applicable]}
+                reason: {type: string, maxLength: 2000}
+                evidence_ids: {type: array, items: {type: string, format: uuid}}
+      responses:
+        "200": {description: Resolved, content: {application/json: {schema: {$ref: "#/components/schemas/CaseMutation"}}}}
+        "409": {$ref: "#/components/responses/Error"}
+  /cases/{case_id}/reopen:
+    parameters: [{name: case_id, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: Reopen a resolved case with a reason (reviewer).
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, reason]
+              properties: {expected_version: {type: integer}, reason: {type: string, maxLength: 2000}}
+      responses:
+        "200": {description: Reopened, content: {application/json: {schema: {$ref: "#/components/schemas/CaseMutation"}}}}
+        "409": {$ref: "#/components/responses/Error"}
+  /cases/{case_id}/assistant/explain:
+    parameters: [{name: case_id, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: Ask the read-only assistant prototype about one case (any active member; demo workspaces only).
+      description: >
+        Prototype (ADR-0003, proposed). Makes one model request and changes no case, proposal, hold,
+        acknowledgement or audit record. Every citation is checked against stored text; an answer that
+        fails the check is replaced by an abstention. It never clears stock. No Idempotency-Key: each
+        call is a new question, bounded by the spending cap. Off unless AI_ENABLED is true.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties: {question: {type: string, minLength: 1, maxLength: 500}}
+      responses:
+        "200": {description: Validated answer or abstention, content: {application/json: {schema: {$ref: "#/components/schemas/AssistantExplanation"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "429": {description: AI_BUDGET_EXCEEDED, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "503": {description: AI unavailable (AI_DISABLED, AI_DEMO_ONLY, AI_MODEL_NOT_ALLOWED, AI_CONTEXT_TOO_LARGE or an upstream failure), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /cases/{case_id}/assistant/runs:
+    parameters: [{name: case_id, in: path, required: true, schema: {type: string}}]
+    get:
+      summary: List the newest 20 Case Assistant runs for a case (any active member).
+      responses:
+        "200":
+          description: Run summaries, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties: {results: {type: array, items: {$ref: "#/components/schemas/AssistantRunSummary"}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    post:
+      summary: Start a bounded Case Assistant run (operator or reviewer; demo workspaces only; T12).
+      description: >
+        Queues one worker job and returns 202 at once; no model request runs in the HTTP request. Off unless
+        AI_ENABLED is true and an approved price snapshot exists. The assistant reads scoped evidence and
+        creates reviewable drafts only; it cannot approve, acknowledge, assign, email or fetch URLs. The same
+        Idempotency-Key and body replays the same run. See docs/t12-case-assistant-api.md.
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question, expected_version]
+              properties:
+                question: {type: string, minLength: 1, maxLength: 500}
+                expected_version: {type: integer, minimum: 1}
+                parent_run_id: {type: [string, "null"], format: uuid}
+      responses:
+        "202": {description: Run queued, content: {application/json: {schema: {$ref: "#/components/schemas/AssistantRunEnvelope"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {description: CASE_VERSION_CONFLICT, CASE_RESOLVED, ASSISTANT_RUN_ACTIVE or IDEMPOTENCY_CONFLICT, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "503": {description: AI unavailable (AI_DISABLED, AI_DEMO_ONLY, AI_MODEL_NOT_ALLOWED, AI_PRICE_UNAPPROVED), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /assistant/runs/{run_id}:
+    parameters: [{name: run_id, in: path, required: true, schema: {type: string}}]
+    get:
+      summary: Read one Case Assistant run with steps, validated result and drafts (any active member).
+      responses:
+        "200": {description: Run, content: {application/json: {schema: {$ref: "#/components/schemas/AssistantRunEnvelope"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /assistant/runs/{run_id}/cancel:
+    parameters: [{name: run_id, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: Cancel a queued or running run (its starter or a reviewer). Idempotent; a finished run is returned unchanged.
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      responses:
+        "200": {description: Run after the cancellation request, content: {application/json: {schema: {$ref: "#/components/schemas/AssistantRunEnvelope"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /notifications:
+    get:
+      summary: List in-app notifications for the authenticated user in the current workspace.
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: unread_only
+          in: query
+          required: false
+          schema: {type: boolean}
+      responses:
+        "200":
+          description: Paginated notification list with unread count.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/NotificationList"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /notifications/unread-count:
+    get:
+      summary: Get unread notification count for the current user and workspace.
+      responses:
+        "200":
+          description: Current unread count.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/UnreadCountResponse"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /notifications/{notification_id}/read:
+    parameters: [{name: notification_id, in: path, required: true, schema: {type: string, format: uuid}}]
+    post:
+      summary: Mark a single notification as read.
+      responses:
+        "200":
+          description: Updated notification.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Notification"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /notifications/mark-all-read:
+    post:
+      summary: Mark all notifications as read in the current workspace.
+      responses:
+        "200":
+          description: Count of notifications marked read.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [marked_read, unread_count]
+                properties:
+                  marked_read: {type: integer}
+                  unread_count: {type: integer}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}

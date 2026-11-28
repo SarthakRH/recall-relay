@@ -1,0 +1,620 @@
+{
+  "master": "f523b1a11ce6d64ffdc2087a2314bb2b5709cd3e",
+  "t12_head": "f523b1a11ce6d64ffdc2087a2314bb2b5709cd3e",
+  "evaluation_head": "3455b4451b4e5f0562bd3015c9ab2395956dc21a",
+  "source_unchanged": true,
+  "t12_file_count": 29,
+  "evaluation_harness_file_count": 21,
+  "t12_inventory": [
+    {
+      "status": " M",
+      "path": ".env.example",
+      "sha256": "0d2a42fe4e04a7e28f10d320bb1ed4452ffcedbb9dacf4fa34674403d30ad6d0",
+      "bytes": 1700
+    },
+    {
+      "status": " M",
+      "path": "BUILD_PROGRESS.md",
+      "sha256": "57d583094b2b1206e4e4a82dbfe72f871b7549b66657130ddd7d8470905ae6c4",
+      "bytes": 263292
+    },
+    {
+      "status": " M",
+      "path": "backend/assistant/apps.py",
+      "sha256": "0f5164f49a1b03fbf5c4e1d094c98e1a069198a87ab9b35d2f59bc9fe85e88ef",
+      "bytes": 266
+    },
+    {
+      "status": " M",
+      "path": "backend/assistant/client.py",
+      "sha256": "a64a414ab01e64e03f9daeea47dc5749a1adf339a8350c3f65415a24a59a9e99",
+      "bytes": 9124
+    },
+    {
+      "status": " M",
+      "path": "backend/assistant/models.py",
+      "sha256": "cfa023825f5666e4e0dc8214534fa089ca3cd6ddff6bbfedf19c4442d89a5184",
+      "bytes": 12685
+    },
+    {
+      "status": " M",
+      "path": "backend/assistant/services.py",
+      "sha256": "58cf2331e00be53df32d1a3d57cc6c8d45f8ac2c970cb4c1fc4dfde40686f0d6",
+      "bytes": 5527
+    },
+    {
+      "status": " M",
+      "path": "backend/assistant/urls.py",
+      "sha256": "d1058094ce929e09b49b8d184e6805a5e8a0be149b1cf279893ab504caa778e6",
+      "bytes": 604
+    },
+    {
+      "status": " M",
+      "path": "backend/config/settings.py",
+      "sha256": "3f7189ac0df3c7a68d5d0f210d99d2a73814bcac89d0f72db7917ce74120dcb7",
+      "bytes": 6205
+    },
+    {
+      "status": " M",
+      "path": "backend/jobs/queue.py",
+      "sha256": "c8be9eed4e2f414cebdab4b439bc18a16eeed03bcf559b44de2ad669e0b252d5",
+      "bytes": 13905
+    },
+    {
+      "status": " M",
+      "path": "backend/tests/assistant_fakes.py",
+      "sha256": "9be98c6ff303a7b7c30ab40da7db618c1787748a2cf42a13f0c6ff16d41bf97b",
+      "bytes": 3141
+    },
+    {
+      "status": " M",
+      "path": "backend/tests/integration/test_assistant_core.py",
+      "sha256": "61a21413b333ab19f1f58e576e46ff236d69fc91316e22af67fb1d8837fbe660",
+      "bytes": 13289
+    },
+    {
+      "status": " M",
+      "path": "backend/tests/security/test_assistant_api.py",
+      "sha256": "48c5196de4c4486f103924dba172fd8a50b75525cb2ac0a0891bc7729f670a5d",
+      "bytes": 8253
+    },
+    {
+      "status": " M",
+      "path": "backend/tests/unit/test_assistant_validation.py",
+      "sha256": "f44d7d8bd3baeea14eb93e8e13af881ed5ef22f01f72beb28472ab67a315f8ff",
+      "bytes": 8151
+    },
+    {
+      "status": " M",
+      "path": "docs/openapi.yaml",
+      "sha256": "da41c7547d1e62c76124dda799813657d96bb8353356264c37457daf69c349c3",
+      "bytes": 66321
+    },
+    {
+      "status": "??",
+      "path": "backend/assistant/agent.py",
+      "sha256": "e1b497f1b9b96629f5bc1ad3b30bc6b185a68d5adbc838b28900deb209a97296",
+      "bytes": 42223
+    },
+    {
+      "status": "??",
+      "path": "backend/assistant/agent_tools.py",
+      "sha256": "1f0324c82293895f711e7b542602d9425c95c9d920fd6abea63c51304ad6f374",
+      "bytes": 19349
+    },
+    {
+      "status": "??",
+      "path": "backend/assistant/agent_views.py",
+      "sha256": "1e0976c26de06e9e0c4f7114d2a2305271039609e54b0aede8fd3938cd43b145",
+      "bytes": 2303
+    },
+    {
+      "status": "??",
+      "path": "backend/assistant/controls.py",
+      "sha256": "c2df9a49075563eeb3dca4ee3123e532ed8362c2bd40839cf568b3bd45e6d4c6",
+      "bytes": 25318
+    },
+    {
+      "status": "??",
+      "path": "backend/assistant/management/__init__.py",
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "bytes": 2
+    },
+    {
+      "status": "??",
+      "path": "backend/assistant/management/commands/__init__.py",
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "bytes": 2
+    },
+    {
+      "status": "??",
+      "path": "backend/assistant/management/commands/reconcile_usage.py",
+      "sha256": "48aa86dc8d37ef70ab2fada3599f1b12400099262173d9584a0d9f37bec08d83",
+      "bytes": 1591
+    },
+    {
+      "status": "??",
+      "path": "backend/assistant/migrations/0003_request_controls.py",
+      "sha256": "275dab48ead5addf770160808e0c9c42e7da833e89d1df7bf7e5414822d60ece",
+      "bytes": 4553
+    },
+    {
+      "status": "??",
+      "path": "backend/assistant/migrations/0004_carry_prototype_usage.py",
+      "sha256": "e48cc65d5fda710d7853650fc1d5da644b96eb83c2b0abcc71ff9513cd04ec30",
+      "bytes": 3441
+    },
+    {
+      "status": "??",
+      "path": "backend/assistant/migrations/0005_request_purpose.py",
+      "sha256": "ef9c6089fafa7a21fd792df616f52a7905e7368eeb7550675daaf77ccc143282",
+      "bytes": 431
+    },
+    {
+      "status": "??",
+      "path": "backend/assistant/migrations/0006_case_assistant.py",
+      "sha256": "3e12eb1feaf8d2fcade5bde4f205b7d38809120343c8656786ea700bb19e2061",
+      "bytes": 7522
+    },
+    {
+      "status": "??",
+      "path": "backend/tests/integration/test_assistant_controls.py",
+      "sha256": "7515b4806eb2e9c6c33d4cdc7ef000b9bc3496d118e3ed79ef7f37e18e161e1c",
+      "bytes": 21433
+    },
+    {
+      "status": "??",
+      "path": "backend/tests/integration/test_t12_case_assistant.py",
+      "sha256": "1e453683c074e8bd6bfb9b969869746f044f6b237a450f4f151b0b42b2c2f326",
+      "bytes": 33209
+    },
+    {
+      "status": "??",
+      "path": "docs/t11-request-controls.md",
+      "sha256": "b9db79d63fe1f1ac82e25ca985cce1e9c4f382f725481139c86627b04fe86f35",
+      "bytes": 7406
+    },
+    {
+      "status": "??",
+      "path": "docs/t12-case-assistant-api.md",
+      "sha256": "75c38f7a49f719dc120dcc172dfb2eaac080f06e1a3c228043151dac5b9140d6",
+      "bytes": 8359
+    }
+  ],
+  "evaluation_harness_inventory": [
+    {
+      "status": " M",
+      "path": "evaluation/README.md",
+      "sha256": "1daec4324db952b741a1ea3c95242a63c465b2541fee9bb58e0a2157bd379721",
+      "bytes": 4070
+    },
+    {
+      "status": " M",
+      "path": "evaluation/manifests/t00-fixtures.json",
+      "sha256": "77573c5e8bd7e8a0a6f90e1a4eb50b8675083722cc8f3c55dd109d531a849a5a",
+      "bytes": 7051
+    },
+    {
+      "status": "??",
+      "path": "backend/evaluation/__init__.py",
+      "sha256": "fa6d0defdb60d77d11a468321553c3f444ae19d01b7dd8bfa5858dba5e74784f",
+      "bytes": 92
+    },
+    {
+      "status": "??",
+      "path": "backend/evaluation/apps.py",
+      "sha256": "ca88009738a989958696d734b05ba354ab445fe57f1e6dd19332b154b756b571",
+      "bytes": 197
+    },
+    {
+      "status": "??",
+      "path": "backend/evaluation/assistant.py",
+      "sha256": "0b7810855489d1aa91d43d41a7cda8aa2ff02fb140d6a91ad654e5b336866314",
+      "bytes": 805
+    },
+    {
+      "status": "??",
+      "path": "backend/evaluation/import_workflow.py",
+      "sha256": "dd72a6f9fbddda87be2d0be5d5f4b7dc0f0d87f8a9310ae3e6dd93d9f6231f54",
+      "bytes": 7003
+    },
+    {
+      "status": "??",
+      "path": "backend/evaluation/management/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "status": "??",
+      "path": "backend/evaluation/management/commands/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "status": "??",
+      "path": "backend/evaluation/management/commands/evaluate_agent.py",
+      "sha256": "89c0e9ccbfa7cf0205aa579ad0bb9dbaaf2a0d86bfd2ccc9c9d810e1d886f902",
+      "bytes": 2012
+    },
+    {
+      "status": "??",
+      "path": "backend/evaluation/manifests.py",
+      "sha256": "502184c8ffb2c35d788fccb84fe6962302432a8f263ff4abd602260cb558c965",
+      "bytes": 11626
+    },
+    {
+      "status": "??",
+      "path": "backend/evaluation/runner.py",
+      "sha256": "c80e04410da4ebba694daa153b6455bfb5adcc29cc6658d6b8c642cc91d9d94e",
+      "bytes": 15675
+    },
+    {
+      "status": "??",
+      "path": "backend/evaluation/scoring.py",
+      "sha256": "aea8b68da8d4472cf38d87e0e495c81655419ec8b118cb5498e03709685e3fa4",
+      "bytes": 2758
+    },
+    {
+      "status": "??",
+      "path": "backend/evaluation/sources.py",
+      "sha256": "5521edc7d6ebf44029fdec1a5b60797967ab327af0c3e9efa42646238ab9e0d1",
+      "bytes": 4083
+    },
+    {
+      "status": "??",
+      "path": "backend/tests/integration/test_syn005_import_policy.py",
+      "sha256": "beabe9bff86732796f21c585d7169306798c9eeaefe967eb764aadc985738234",
+      "bytes": 1433
+    },
+    {
+      "status": "??",
+      "path": "backend/tests/unit/test_rules_evaluation.py",
+      "sha256": "2f92b33745001c80f432cdfd21db389cc6ef64422d0f216e580ce24fa5464801",
+      "bytes": 8665
+    },
+    {
+      "status": "??",
+      "path": "evaluation/fixtures/adversarial/syn-rules-adversarial-001.csv",
+      "sha256": "c80be2b1ed51aa68b2c98a100b7b1d2bf1c94663c402e619bf0c5087d27dfe3a",
+      "bytes": 937
+    },
+    {
+      "status": "??",
+      "path": "evaluation/fixtures/synthetic/syn-malformed-csv-001.csv",
+      "sha256": "1d90b76b787270a508d66f517d7a840e5b6b2bac5f2e1fab99670332ad4ae4c9",
+      "bytes": 74
+    },
+    {
+      "status": "??",
+      "path": "evaluation/fixtures/synthetic/syn-malformed-notice-001.json",
+      "sha256": "dbeedd7e5281baf14c23fc1650df61c6f114c0a2c617dddc15c489e1ac9366c4",
+      "bytes": 57
+    },
+    {
+      "status": "??",
+      "path": "evaluation/fixtures/synthetic/syn-rules-dev-002.csv",
+      "sha256": "c0c14639852a08474d8c528637ae1e8c804b8c992f5322a362828440457adfdf",
+      "bytes": 1454
+    },
+    {
+      "status": "??",
+      "path": "evaluation/fixtures/synthetic/syn-rules-malformed-001.csv",
+      "sha256": "e370d58378896ff5b22e4b7e58b199698f94c659636c38e83d0c0a543dac2650",
+      "bytes": 708
+    },
+    {
+      "status": "??",
+      "path": "evaluation/manifests/rules-development.json",
+      "sha256": "70a7542d99301033236765c3d33187e502f174fcb274b5315b0543d6fcd3f963",
+      "bytes": 10629
+    }
+  ],
+  "copied_byte_match": [
+    {
+      "from": "t12",
+      "path": ".env.example",
+      "sha256": "0d2a42fe4e04a7e28f10d320bb1ed4452ffcedbb9dacf4fa34674403d30ad6d0",
+      "bytes": 1700
+    },
+    {
+      "from": "t12",
+      "path": "BUILD_PROGRESS.md",
+      "sha256": "57d583094b2b1206e4e4a82dbfe72f871b7549b66657130ddd7d8470905ae6c4",
+      "bytes": 263292
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/apps.py",
+      "sha256": "0f5164f49a1b03fbf5c4e1d094c98e1a069198a87ab9b35d2f59bc9fe85e88ef",
+      "bytes": 266
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/client.py",
+      "sha256": "a64a414ab01e64e03f9daeea47dc5749a1adf339a8350c3f65415a24a59a9e99",
+      "bytes": 9124
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/models.py",
+      "sha256": "cfa023825f5666e4e0dc8214534fa089ca3cd6ddff6bbfedf19c4442d89a5184",
+      "bytes": 12685
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/services.py",
+      "sha256": "58cf2331e00be53df32d1a3d57cc6c8d45f8ac2c970cb4c1fc4dfde40686f0d6",
+      "bytes": 5527
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/urls.py",
+      "sha256": "d1058094ce929e09b49b8d184e6805a5e8a0be149b1cf279893ab504caa778e6",
+      "bytes": 604
+    },
+    {
+      "from": "t12",
+      "path": "backend/jobs/queue.py",
+      "sha256": "c8be9eed4e2f414cebdab4b439bc18a16eeed03bcf559b44de2ad669e0b252d5",
+      "bytes": 13905
+    },
+    {
+      "from": "t12",
+      "path": "backend/tests/assistant_fakes.py",
+      "sha256": "9be98c6ff303a7b7c30ab40da7db618c1787748a2cf42a13f0c6ff16d41bf97b",
+      "bytes": 3141
+    },
+    {
+      "from": "t12",
+      "path": "backend/tests/integration/test_assistant_core.py",
+      "sha256": "61a21413b333ab19f1f58e576e46ff236d69fc91316e22af67fb1d8837fbe660",
+      "bytes": 13289
+    },
+    {
+      "from": "t12",
+      "path": "backend/tests/security/test_assistant_api.py",
+      "sha256": "48c5196de4c4486f103924dba172fd8a50b75525cb2ac0a0891bc7729f670a5d",
+      "bytes": 8253
+    },
+    {
+      "from": "t12",
+      "path": "backend/tests/unit/test_assistant_validation.py",
+      "sha256": "f44d7d8bd3baeea14eb93e8e13af881ed5ef22f01f72beb28472ab67a315f8ff",
+      "bytes": 8151
+    },
+    {
+      "from": "t12",
+      "path": "docs/openapi.yaml",
+      "sha256": "da41c7547d1e62c76124dda799813657d96bb8353356264c37457daf69c349c3",
+      "bytes": 66321
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/agent.py",
+      "sha256": "e1b497f1b9b96629f5bc1ad3b30bc6b185a68d5adbc838b28900deb209a97296",
+      "bytes": 42223
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/agent_tools.py",
+      "sha256": "1f0324c82293895f711e7b542602d9425c95c9d920fd6abea63c51304ad6f374",
+      "bytes": 19349
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/agent_views.py",
+      "sha256": "1e0976c26de06e9e0c4f7114d2a2305271039609e54b0aede8fd3938cd43b145",
+      "bytes": 2303
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/controls.py",
+      "sha256": "c2df9a49075563eeb3dca4ee3123e532ed8362c2bd40839cf568b3bd45e6d4c6",
+      "bytes": 25318
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/management/__init__.py",
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "bytes": 2
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/management/commands/__init__.py",
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "bytes": 2
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/management/commands/reconcile_usage.py",
+      "sha256": "48aa86dc8d37ef70ab2fada3599f1b12400099262173d9584a0d9f37bec08d83",
+      "bytes": 1591
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/migrations/0003_request_controls.py",
+      "sha256": "275dab48ead5addf770160808e0c9c42e7da833e89d1df7bf7e5414822d60ece",
+      "bytes": 4553
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/migrations/0004_carry_prototype_usage.py",
+      "sha256": "e48cc65d5fda710d7853650fc1d5da644b96eb83c2b0abcc71ff9513cd04ec30",
+      "bytes": 3441
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/migrations/0005_request_purpose.py",
+      "sha256": "ef9c6089fafa7a21fd792df616f52a7905e7368eeb7550675daaf77ccc143282",
+      "bytes": 431
+    },
+    {
+      "from": "t12",
+      "path": "backend/assistant/migrations/0006_case_assistant.py",
+      "sha256": "3e12eb1feaf8d2fcade5bde4f205b7d38809120343c8656786ea700bb19e2061",
+      "bytes": 7522
+    },
+    {
+      "from": "t12",
+      "path": "backend/tests/integration/test_assistant_controls.py",
+      "sha256": "7515b4806eb2e9c6c33d4cdc7ef000b9bc3496d118e3ed79ef7f37e18e161e1c",
+      "bytes": 21433
+    },
+    {
+      "from": "t12",
+      "path": "backend/tests/integration/test_t12_case_assistant.py",
+      "sha256": "1e453683c074e8bd6bfb9b969869746f044f6b237a450f4f151b0b42b2c2f326",
+      "bytes": 33209
+    },
+    {
+      "from": "t12",
+      "path": "docs/t11-request-controls.md",
+      "sha256": "b9db79d63fe1f1ac82e25ca985cce1e9c4f382f725481139c86627b04fe86f35",
+      "bytes": 7406
+    },
+    {
+      "from": "t12",
+      "path": "docs/t12-case-assistant-api.md",
+      "sha256": "75c38f7a49f719dc120dcc172dfb2eaac080f06e1a3c228043151dac5b9140d6",
+      "bytes": 8359
+    },
+    {
+      "from": "evaluation",
+      "path": "evaluation/README.md",
+      "sha256": "1daec4324db952b741a1ea3c95242a63c465b2541fee9bb58e0a2157bd379721",
+      "bytes": 4070
+    },
+    {
+      "from": "evaluation",
+      "path": "evaluation/manifests/t00-fixtures.json",
+      "sha256": "77573c5e8bd7e8a0a6f90e1a4eb50b8675083722cc8f3c55dd109d531a849a5a",
+      "bytes": 7051
+    },
+    {
+      "from": "evaluation",
+      "path": "backend/evaluation/__init__.py",
+      "sha256": "fa6d0defdb60d77d11a468321553c3f444ae19d01b7dd8bfa5858dba5e74784f",
+      "bytes": 92
+    },
+    {
+      "from": "evaluation",
+      "path": "backend/evaluation/apps.py",
+      "sha256": "ca88009738a989958696d734b05ba354ab445fe57f1e6dd19332b154b756b571",
+      "bytes": 197
+    },
+    {
+      "from": "evaluation",
+      "path": "backend/evaluation/assistant.py",
+      "sha256": "0b7810855489d1aa91d43d41a7cda8aa2ff02fb140d6a91ad654e5b336866314",
+      "bytes": 805
+    },
+    {
+      "from": "evaluation",
+      "path": "backend/evaluation/import_workflow.py",
+      "sha256": "dd72a6f9fbddda87be2d0be5d5f4b7dc0f0d87f8a9310ae3e6dd93d9f6231f54",
+      "bytes": 7003
+    },
+    {
+      "from": "evaluation",
+      "path": "backend/evaluation/management/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "from": "evaluation",
+      "path": "backend/evaluation/management/commands/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "from": "evaluation",
+      "path": "backend/evaluation/management/commands/evaluate_agent.py",
+      "sha256": "89c0e9ccbfa7cf0205aa579ad0bb9dbaaf2a0d86bfd2ccc9c9d810e1d886f902",
+      "bytes": 2012
+    },
+    {
+      "from": "evaluation",
+      "path": "backend/evaluation/manifests.py",
+      "sha256": "502184c8ffb2c35d788fccb84fe6962302432a8f263ff4abd602260cb558c965",
+      "bytes": 11626
+    },
+    {
+      "from": "evaluation",
+      "path": "backend/evaluation/runner.py",
+      "sha256": "c80e04410da4ebba694daa153b6455bfb5adcc29cc6658d6b8c642cc91d9d94e",
+      "bytes": 15675
+    },
+    {
+      "from": "evaluation",
+      "path": "backend/evaluation/scoring.py",
+      "sha256": "aea8b68da8d4472cf38d87e0e495c81655419ec8b118cb5498e03709685e3fa4",
+      "bytes": 2758
+    },
+    {
+      "from": "evaluation",
+      "path": "backend/evaluation/sources.py",
+      "sha256": "5521edc7d6ebf44029fdec1a5b60797967ab327af0c3e9efa42646238ab9e0d1",
+      "bytes": 4083
+    },
+    {
+      "from": "evaluation",
+      "path": "backend/tests/integration/test_syn005_import_policy.py",
+      "sha256": "beabe9bff86732796f21c585d7169306798c9eeaefe967eb764aadc985738234",
+      "bytes": 1433
+    },
+    {
+      "from": "evaluation",
+      "path": "backend/tests/unit/test_rules_evaluation.py",
+      "sha256": "2f92b33745001c80f432cdfd21db389cc6ef64422d0f216e580ce24fa5464801",
+      "bytes": 8665
+    },
+    {
+      "from": "evaluation",
+      "path": "evaluation/fixtures/adversarial/syn-rules-adversarial-001.csv",
+      "sha256": "c80be2b1ed51aa68b2c98a100b7b1d2bf1c94663c402e619bf0c5087d27dfe3a",
+      "bytes": 937
+    },
+    {
+      "from": "evaluation",
+      "path": "evaluation/fixtures/synthetic/syn-malformed-csv-001.csv",
+      "sha256": "1d90b76b787270a508d66f517d7a840e5b6b2bac5f2e1fab99670332ad4ae4c9",
+      "bytes": 74
+    },
+    {
+      "from": "evaluation",
+      "path": "evaluation/fixtures/synthetic/syn-malformed-notice-001.json",
+      "sha256": "dbeedd7e5281baf14c23fc1650df61c6f114c0a2c617dddc15c489e1ac9366c4",
+      "bytes": 57
+    },
+    {
+      "from": "evaluation",
+      "path": "evaluation/fixtures/synthetic/syn-rules-dev-002.csv",
+      "sha256": "c0c14639852a08474d8c528637ae1e8c804b8c992f5322a362828440457adfdf",
+      "bytes": 1454
+    },
+    {
+      "from": "evaluation",
+      "path": "evaluation/fixtures/synthetic/syn-rules-malformed-001.csv",
+      "sha256": "e370d58378896ff5b22e4b7e58b199698f94c659636c38e83d0c0a543dac2650",
+      "bytes": 708
+    },
+    {
+      "from": "evaluation",
+      "path": "evaluation/manifests/rules-development.json",
+      "sha256": "70a7542d99301033236765c3d33187e502f174fcb274b5315b0543d6fcd3f963",
+      "bytes": 10629
+    }
+  ],
+  "settings_merge": {
+    "path": "backend/config/settings.py",
+    "t12_sha256": "3f7189ac0df3c7a68d5d0f210d99d2a73814bcac89d0f72db7917ce74120dcb7",
+    "t12_bytes": 6205,
+    "merged_sha256": "eb0ff20532f34b191e9759a1378b51b7b370b9c79a170bf3ecba405c0928c393",
+    "merged_bytes": 6224,
+    "note": "T12 settings plus the evaluation app. The older evaluation settings file was not copied."
+  },
+  "excluded_from_evaluation_copy": [
+    "BUILD_PROGRESS.md",
+    "backend/config/settings.py"
+  ]
+}

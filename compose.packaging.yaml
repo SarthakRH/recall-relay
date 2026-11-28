@@ -1,0 +1,151 @@
+name: rr-pkg-smoke
+
+services:
+  db:
+    image: postgres:17@sha256:d74eeac9a635390a49bc21bd49fccd973de707e2a53a76ac49b552b8712ec46f
+    restart: "no"
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: synthetic-bootstrap-pw-for-packaging-check-only
+      APP_DB_NAME: recallrelay
+      APP_DB_USER: recallrelay_app
+      APP_DB_PASSWORD: synthetic-app-pw-for-packaging-check-only
+    volumes:
+      - disposable_pgdata:/var/lib/postgresql/data
+      - ./ops/local-db-init.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    networks:
+      - internal
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    image: recallrelay-backend:test
+    restart: "no"
+    environment:
+      APP_ENV: local
+      DISABLE_DOTENV: "true"
+      DJANGO_SECRET_KEY: synthetic-secret-key-for-local-packaging-verification-only-min-50-chars
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: recallrelay
+      DB_USER: postgres
+      DB_PASSWORD: synthetic-bootstrap-pw-for-packaging-check-only
+      PROCESS_ROLE: migrate
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  api:
+    image: recallrelay-backend:test
+    restart: "no"
+    environment:
+      APP_ENV: local
+      APP_MODE: demo
+      DISABLE_DOTENV: "true"
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: synthetic-secret-key-for-local-packaging-verification-only-min-50-chars
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,caddy,api
+      DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8088,http://127.0.0.1:8088
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: recallrelay
+      DB_USER: recallrelay_app
+      DB_PASSWORD: synthetic-app-pw-for-packaging-check-only
+      STORAGE_BACKEND: local
+      AI_ENABLED: "false"
+      CPSC_SCHEDULE_ENABLED: "false"
+      EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+      PROCESS_ROLE: api
+    command: ["uvicorn", "config.asgi:application", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - disposable_storage:/app/.local-storage
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request, sys; sys.exit(0) if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=3).getcode() == 200 else sys.exit(1)"]
+      interval: 4s
+      timeout: 3s
+      retries: 8
+
+  worker:
+    image: recallrelay-backend:test
+    restart: "no"
+    environment:
+      APP_ENV: local
+      APP_MODE: demo
+      DISABLE_DOTENV: "true"
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: synthetic-secret-key-for-local-packaging-verification-only-min-50-chars
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,caddy,api
+      DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8088,http://127.0.0.1:8088
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: recallrelay
+      DB_USER: recallrelay_app
+      DB_PASSWORD: synthetic-app-pw-for-packaging-check-only
+      STORAGE_BACKEND: local
+      AI_ENABLED: "false"
+      CPSC_SCHEDULE_ENABLED: "false"
+      EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+      PROCESS_ROLE: worker
+      WORKER_HEARTBEAT_FILE: /tmp/worker_heartbeat
+    command: ["python", "manage.py", "worker", "--concurrency", "1", "--no-scheduler", "--heartbeat-file", "/tmp/worker_heartbeat"]
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - disposable_storage:/app/.local-storage
+    mem_limit: 1g
+
+  caddy:
+    image: recallrelay-frontend:test
+    restart: "no"
+    environment:
+      APP_HOST: :80
+      CADDY_GLOBAL_OPTIONS: auto_https off
+    ports:
+      - "127.0.0.1:8088:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+      - host_access
+    mem_limit: 128m
+
+volumes:
+  disposable_pgdata:
+  disposable_storage:
+
+networks:
+  internal:
+    internal: true
+  host_access:

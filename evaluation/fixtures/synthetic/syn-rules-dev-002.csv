@@ -1,0 +1,8 @@
+row_ref,data_origin,internal_sku,brand_on_record,product_name,label_model,supplier_invoice_model,upc,lot_code,quantity,location,received_date,notes
+SYN-DEV-EXACT-NORM,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004180," govee ",Smart Electric Space Heater," h7131 ",,,,1,Synthetic bin,2024-04-01,Invented row; only case and whitespace differ from listed model H7131
+SYN-DEV-AMBIG-NOBRAND,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004181,,Smart Electric Space Heater,H7131,,,,1,Synthetic bin,2024-04-01,Invented row; listed model and no brand evidence
+SYN-DEV-AMBIG-SUFFIX,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004182,Govee,Smart Electric Space Heater,H7130-101,,,,1,Synthetic bin,2024-04-01,Invented row; hyphenated suffix is not a listed model string
+SYN-DEV-CONFLICT-BRAND,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004183,Lasko,Smart Electric Space Heater,H7131,,,,1,Synthetic bin,2024-04-01,Invented brand Lasko is not named in notice 25036
+SYN-DEV-UNLISTED,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004184,Govee,Smart Electric Space Heater,H6001,,,,1,Synthetic bin,2024-04-01,Invented model H6001; the notice does not list it
+SYN-DEV-NOMATCH,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004185,Lasko,Box Fan,CD08500,,,,1,Synthetic bin,2024-04-01,Invented unrelated brand and model
+SYN-DEV-SHORT,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004186,Govee,Smart Electric Space Heater,H7,,,,1,Synthetic bin,2024-04-01,Invented fragment below the match-v1 partial-length minimum

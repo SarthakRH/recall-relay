@@ -1,0 +1,120 @@
+[
+  {
+    "model": "accounts.tenant",
+    "pk": "0b1e7a52-4d1f-4c0e-9a0a-000000000001",
+    "fields": {
+      "name": "Demo North Heaters (SYNTHETIC)",
+      "slug": "demo-north",
+      "mode": "demo",
+      "created_at": "2026-09-28T00:00:00Z",
+      "updated_at": "2026-09-28T00:00:00Z"
+    }
+  },
+  {
+    "model": "accounts.tenant",
+    "pk": "0b1e7a52-4d1f-4c0e-9a0a-000000000002",
+    "fields": {
+      "name": "Demo South Supply (SYNTHETIC)",
+      "slug": "demo-south",
+      "mode": "demo",
+      "created_at": "2026-09-28T00:00:00Z",
+      "updated_at": "2026-09-28T00:00:00Z"
+    }
+  },
+  {
+    "model": "accounts.user",
+    "pk": "5e1f0c3a-7a2b-4b8e-8f00-000000000001",
+    "fields": {
+      "email": "north.operator@demo.test",
+      "password": "!unusable-set-locally-with-changepassword",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "date_joined": "2026-09-28T00:00:00Z"
+    }
+  },
+  {
+    "model": "accounts.user",
+    "pk": "5e1f0c3a-7a2b-4b8e-8f00-000000000002",
+    "fields": {
+      "email": "north.reviewer@demo.test",
+      "password": "!unusable-set-locally-with-changepassword",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "date_joined": "2026-09-28T00:00:00Z"
+    }
+  },
+  {
+    "model": "accounts.user",
+    "pk": "5e1f0c3a-7a2b-4b8e-8f00-000000000003",
+    "fields": {
+      "email": "south.owner@demo.test",
+      "password": "!unusable-set-locally-with-changepassword",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "date_joined": "2026-09-28T00:00:00Z"
+    }
+  },
+  {
+    "model": "accounts.membership",
+    "pk": "9a3c2d10-1e4f-4a6b-b000-000000000001",
+    "fields": {
+      "tenant": "0b1e7a52-4d1f-4c0e-9a0a-000000000001",
+      "user": "5e1f0c3a-7a2b-4b8e-8f00-000000000001",
+      "is_operator": true,
+      "is_reviewer": false,
+      "is_owner": false,
+      "created_at": "2026-09-28T00:00:00Z",
+      "updated_at": "2026-09-28T00:00:00Z",
+      "revoked_at": null,
+      "revoked_by": null
+    }
+  },
+  {
+    "model": "accounts.membership",
+    "pk": "9a3c2d10-1e4f-4a6b-b000-000000000002",
+    "fields": {
+      "tenant": "0b1e7a52-4d1f-4c0e-9a0a-000000000001",
+      "user": "5e1f0c3a-7a2b-4b8e-8f00-000000000002",
+      "is_operator": false,
+      "is_reviewer": true,
+      "is_owner": true,
+      "created_at": "2026-09-28T00:00:00Z",
+      "updated_at": "2026-09-28T00:00:00Z",
+      "revoked_at": null,
+      "revoked_by": null
+    }
+  },
+  {
+    "model": "accounts.membership",
+    "pk": "9a3c2d10-1e4f-4a6b-b000-000000000003",
+    "fields": {
+      "tenant": "0b1e7a52-4d1f-4c0e-9a0a-000000000002",
+      "user": "5e1f0c3a-7a2b-4b8e-8f00-000000000002",
+      "is_operator": true,
+      "is_reviewer": false,
+      "is_owner": false,
+      "created_at": "2026-09-28T00:00:00Z",
+      "updated_at": "2026-09-28T00:00:00Z",
+      "revoked_at": null,
+      "revoked_by": null
+    }
+  },
+  {
+    "model": "accounts.membership",
+    "pk": "9a3c2d10-1e4f-4a6b-b000-000000000004",
+    "fields": {
+      "tenant": "0b1e7a52-4d1f-4c0e-9a0a-000000000002",
+      "user": "5e1f0c3a-7a2b-4b8e-8f00-000000000003",
+      "is_operator": true,
+      "is_reviewer": true,
+      "is_owner": true,
+      "created_at": "2026-09-28T00:00:00Z",
+      "updated_at": "2026-09-28T00:00:00Z",
+      "revoked_at": null,
+      "revoked_by": null
+    }
+  }
+]

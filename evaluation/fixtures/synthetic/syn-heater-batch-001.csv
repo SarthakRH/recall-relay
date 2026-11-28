@@ -1,0 +1,6 @@
+row_ref,data_origin,internal_sku,brand_on_record,product_name,label_model,supplier_invoice_model,upc,lot_code,quantity,location,received_date,notes
+SYN-001,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004170,Govee,Smart Electric Space Heater,H7131,H7131,,007-A,4,Aisle 3 Bin 12,2024-02-14,Invented exact-model row
+SYN-002,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004171,Govee,Smart Space Heater,H713,,,007-B,2,Aisle 3 Bin 13,2024-02-14,Invented row; label model partially transcribed
+SYN-003,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004172,GoveeLife,Smart Electric Space Heater,H7134,H7143,,009-C,3,Aisle 4 Bin 02,2024-03-02,Invented row; label and invoice models disagree
+SYN-004,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004173,GoveeLife,Smart Space Heater,,,,,1,Returns shelf,2024-03-19,Invented row; no model or lot recorded
+SYN-005,SYNTHETIC DEMO DATA - NOT REAL STOCK,0004170,Govee,Smart Electric Space Heater,H7131,H7131,,007-A,4,Aisle 3 Bin 12,2024-02-14,Invented duplicate of SYN-001
