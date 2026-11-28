@@ -1,6 +1,7 @@
 """Read-only tool trial mode: only the four read tools may be listed or executed (T12, no DB)."""
 
 import json
+from pathlib import Path
 
 import pytest
 from django.test import override_settings
@@ -73,7 +74,14 @@ def _trial_mode_from_env(value):
     else:
         env["AI_TOOL_TRIAL_MODE"] = value
     code = "from django.conf import settings; print(settings.AI_TOOL_TRIAL_MODE)"
-    out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True)
+    out = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=Path(__file__).resolve().parents[2],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     return out.stdout.strip() == "True"
 
 
